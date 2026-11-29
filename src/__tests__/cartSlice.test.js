@@ -4,6 +4,7 @@ import reducer, {
   computeCount,
   hydrateGuestCart,
   initialState,
+  mergeGuestCart,
   resetAddStatus,
   selectAddStatus,
   selectCartCount,
@@ -374,5 +375,141 @@ describe('addToCart thunk - logged-in user (AC7, AC8)', () => {
     const result = await store.dispatch(addToCart({ productId: '', quantity: 1 }));
     expect(result.payload.code).toBe('INVALID_INPUT');
     expect(mockPost).not.toHaveBeenCalled();
+  });
+});
+
+describe('mergeGuestCart reducers (CCP-3 AC-4)', () => {
+  it.each([
+    ['items and count', { items: [{ productId: 'p-1', quantity: 4 }], count: 4, merged: 1 }, [{ productId: 'p-1', quantity: 4 }], 4],
+    ['nothing to merge (null items/count)', { items: null, count: null, merged: 0 }, [{ productId: 'x', quantity: 1 }], 1],
+  ])('CCP-3 AC-4: fulfilled applies %s', (_label, payload, expectedItems, expectedCount) => {
+    const start = { ...initialState, items: [{ productId: 'x', quantity: 1 }], count: 1 };
+    const state = reducer(start, mergeGuestCart.fulfilled(payload, 'req'));
+    expect(state.items).toEqual(expectedItems);
+    expect(state.count).toBe(expectedCount);
+  });
+
+  it('CCP-3 AC-4: rejected stores the safe message, or the generic one when the payload has none', () => {
+    const withMessage = reducer(
+      initialState,
+      mergeGuestCart.rejected(null, 'req', undefined, { code: 'SERVER_ERROR', message: GENERIC_ERROR_MESSAGE })
+    );
+    expect(withMessage.error).toBe(GENERIC_ERROR_MESSAGE);
+    const withoutPayload = reducer(initialState, mergeGuestCart.rejected(new Error('x'), 'req'));
+    expect(withoutPayload.error).toBe(GENERIC_ERROR_MESSAGE);
+  });
+});
+
+describe('mergeGuestCart thunk (CCP-3 AC-4 guest -> logged-in merge)', () => {
+  const seedGuestCart = (items) => window.localStorage.setItem('guest_cart', JSON.stringify(items));
+  const guestItems = [
+    { productId: 'p-1001', quantity: 2 },
+    { productId: 'p-1002', quantity: 1 },
+  ];
+
+  it('CCP-3 AC-4: replays each guest item to POST /api/cart/add, clears guest_cart and shows the server count', async () => {
+    seedGuestCart(guestItems);
+    mockPost
+      .mockResolvedValueOnce({ data: { items: [{ productId: 'p-1001', quantity: 2 }], count: 2 } })
+      .mockResolvedValueOnce({
+        data: { items: [{ productId: 'p-1001', quantity: 2 }, { productId: 'p-1002', quantity: 1 }], count: 3 },
+      });
+    const store = authedStore();
+
+    const result = await store.dispatch(mergeGuestCart());
+
+    expect(mergeGuestCart.fulfilled.match(result)).toBe(true);
+    expect(result.payload.merged).toBe(2);
+    expect(mockPost).toHaveBeenCalledTimes(2);
+    expect(mockPost).toHaveBeenNthCalledWith(1, '/api/cart/add', { productId: 'p-1001', quantity: 2 });
+    expect(mockPost).toHaveBeenNthCalledWith(2, '/api/cart/add', { productId: 'p-1002', quantity: 1 });
+    expect(window.localStorage.getItem('guest_cart')).toBeNull();
+    expect(selectCartCount(store.getState())).toBe(3);
+    expect(store.getState().cart.items).toHaveLength(2);
+    expect(store.getState().cart.error).toBeNull();
+  });
+
+  it.each([
+    ['no guest_cart key', null],
+    ['corrupt JSON', '{{{not-json'],
+    ['schema-invalid data', JSON.stringify([{ productId: '<img onerror=x>', quantity: 99999 }])],
+  ])('CCP-3 AC-4: with %s there is nothing to merge, no request and the count is unchanged', async (_label, raw) => {
+    if (raw !== null) window.localStorage.setItem('guest_cart', raw);
+    const store = createAppStore({
+      auth: { isAuthenticated: true },
+      cart: { items: [], count: 0, statusByProduct: {}, error: null },
+    });
+
+    const result = await store.dispatch(mergeGuestCart());
+
+    expect(mergeGuestCart.fulfilled.match(result)).toBe(true);
+    expect(result.payload).toEqual({ items: null, count: null, merged: 0 });
+    expect(mockPost).not.toHaveBeenCalled();
+    expect(selectCartCount(store.getState())).toBe(0);
+  });
+
+  it('CCP-3 AC-4: a failed replay keeps guest_cart, leaves the counter and sets a safe error (no server text)', async () => {
+    seedGuestCart(guestItems);
+    mockPost
+      .mockResolvedValueOnce({ data: { items: [{ productId: 'p-1001', quantity: 2 }], count: 2 } })
+      .mockRejectedValueOnce({ response: { status: 500, data: { message: 'NullPointerException at com.shop' } } });
+    const store = authedStore();
+
+    const result = await store.dispatch(mergeGuestCart());
+
+    expect(mergeGuestCart.rejected.match(result)).toBe(true);
+    expect(result.payload).toEqual({ code: 'SERVER_ERROR', message: GENERIC_ERROR_MESSAGE });
+    expect(JSON.parse(window.localStorage.getItem('guest_cart'))).toEqual(guestItems);
+    expect(selectCartCount(store.getState())).toBe(0);
+    expect(store.getState().cart.error).toBe(GENERIC_ERROR_MESSAGE);
+  });
+
+  it('CCP-3 AC-4: after a failure the in-flight guard is released so a retry succeeds and clears guest_cart', async () => {
+    seedGuestCart([{ productId: 'p-1001', quantity: 1 }]);
+    mockPost
+      .mockRejectedValueOnce({ response: { status: 503 } })
+      .mockResolvedValueOnce({ data: { items: [{ productId: 'p-1001', quantity: 1 }], count: 1 } });
+    const store = authedStore();
+
+    const first = await store.dispatch(mergeGuestCart());
+    expect(mergeGuestCart.rejected.match(first)).toBe(true);
+    expect(window.localStorage.getItem('guest_cart')).not.toBeNull();
+
+    const second = await store.dispatch(mergeGuestCart());
+    expect(mergeGuestCart.fulfilled.match(second)).toBe(true);
+    expect(window.localStorage.getItem('guest_cart')).toBeNull();
+    expect(selectCartCount(store.getState())).toBe(1);
+  });
+
+  it('CCP-3 AC-4: a guest (not authenticated) cannot merge: rejected, no request, guest_cart untouched', async () => {
+    seedGuestCart(guestItems);
+    const store = guestStore();
+
+    const result = await store.dispatch(mergeGuestCart());
+
+    expect(mergeGuestCart.rejected.match(result)).toBe(true);
+    expect(result.payload.code).toBe('UNAUTHENTICATED');
+    expect(mockPost).not.toHaveBeenCalled();
+    expect(JSON.parse(window.localStorage.getItem('guest_cart'))).toEqual(guestItems);
+  });
+
+  it('CCP-3 AC-4: a second dispatch while a merge is in flight is skipped (single in-flight guard)', async () => {
+    seedGuestCart([{ productId: 'p-1001', quantity: 1 }]);
+    let resolvePost;
+    mockPost.mockReturnValueOnce(new Promise((resolve) => { resolvePost = resolve; }));
+    const store = authedStore();
+
+    const first = store.dispatch(mergeGuestCart());
+    const second = await store.dispatch(mergeGuestCart());
+
+    expect(mergeGuestCart.rejected.match(second)).toBe(true);
+    expect(second.meta.condition).toBe(true);
+
+    resolvePost({ data: { items: [{ productId: 'p-1001', quantity: 1 }], count: 1 } });
+    const firstResult = await first;
+
+    expect(mergeGuestCart.fulfilled.match(firstResult)).toBe(true);
+    expect(mockPost).toHaveBeenCalledTimes(1);
+    expect(selectCartCount(store.getState())).toBe(1);
   });
 });
