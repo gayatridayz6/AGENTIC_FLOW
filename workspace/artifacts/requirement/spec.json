@@ -1,0 +1,24 @@
+{
+  "story_id": "CCP-2",
+  "title": "Create Web UI and basic actions for the kids' product shopping cart",
+  "epic": null,
+  "priority": "Medium",
+  "acceptance_criteria": [
+    "Cart UI Page / Drawer: Provide a responsive web UI (page or slide-out drawer) accessible via a cart icon in the navigation bar with a live item counter badge.",
+    "Cart UI Page / Drawer: Use a bright, kid-friendly design (playful fonts, soft pastel/vibrant accents, clean spacing).",
+    "View Items: Display product image, title, variant (size/color), unit price, and subtotal.",
+    "Update Quantity: Provide `+` and `-` buttons (or a dropdown) to update item quantities directly in the cart, instantly recalculating the total price.",
+    "Remove Item: Include a clear \"Remove\" or trash icon button next to each item to delete it from the cart.",
+    "Empty State: Show a friendly message and a \"Continue Shopping\" button when the cart has no items.",
+    "Navigation / CTA: Include a prominent \"Proceed to Checkout\" button at the bottom of the cart summary."
+  ],
+  "source_url": "https://epam-team-piqzdqdk.atlassian.net/browse/CCP-2",
+  "open_questions": [
+    "Epic is null: the Jira response contained no 'parent' field, and CCP-2 itself is of issue type 'Epic'.",
+    "The acceptance criteria are written as plain bullets, not Given/When/Then; they are carried over from the ticket without rewording beyond a section-label prefix.",
+    "Cart UI form is unspecified (page vs slide-out drawer); the ticket allows either.",
+    "Quantity control form is unspecified (+/- buttons vs dropdown); the ticket allows either.",
+    "Behavior at quantity 1 when '-' is pressed, and any maximum quantity limit, is not stated.",
+    "Currency, price formatting and the target of the 'Proceed to Checkout' button are not stated."
+  ]
+}

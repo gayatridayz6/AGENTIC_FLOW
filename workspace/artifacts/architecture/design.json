@@ -1,0 +1,187 @@
+{
+  "story_id": "CCP-2",
+  "title": "Create Web UI and basic actions for the kids' product shopping cart",
+  "stack": "Client-side React + Redux Toolkit (Node.js toolchain, Jest tests). No backend. Layer mapping: 'controller' = React UI components (src/components), 'service' = business-logic modules and the Redux store (src/services, src/store), 'repository' = browser persistence (localStorage wrapper), 'dto' = data shapes/validators (src/data, src/utils).",
+  "ac_index_convention": "covers_ac uses 1-based indices into spec.json acceptance_criteria: AC1..AC7 in listed order.",
+  "design_decisions": [
+    "Cart UI form (open question): slide-out drawer opened from a cart icon in the header; drawer is full-width on phones and about 420px wide on larger screens. Chosen over a page to keep the user in the shopping context.",
+    "Quantity control (open question): +/- buttons with a read-only quantity display (no free-text input, which removes a validation surface).",
+    "'-' at quantity 1 (open question): the '-' button is disabled at quantity 1; removal happens only via the explicit Remove (trash icon) button, avoiding accidental deletion by a child.",
+    "Maximum quantity (open question): 10 per line item (MAX_QTY constant); '+' is disabled at the limit and the reducer clamps to 1..10 regardless of UI state.",
+    "Currency and formatting (open question): USD, formatted with Intl.NumberFormat('en-US', {style:'currency', currency:'USD'}); prices are held as integer cents in state to avoid floating point errors and are formatted only at render time.",
+    "Proceed to Checkout target (open question): navigates to the placeholder UI route '/checkout' (checkout itself is out of scope for CCP-2); the button is disabled when the cart is empty.",
+    "Epic is null and ACs are not Given/When/Then (open questions): no design impact; ACs are traced as written."
+  ],
+  "components": [
+    {
+      "name": "CartIcon",
+      "layer": "controller",
+      "responsibility": "React UI component (mapped to 'controller'). Cart icon button in the navigation bar with a live item-count badge derived from the cart selector (sum of quantities). Badge is hidden at 0, has an aria-label such as 'Cart, N items', and toggles the drawer. Covers AC1."
+    },
+    {
+      "name": "CartDrawer",
+      "layer": "controller",
+      "responsibility": "React UI component (mapped to 'controller'). Responsive slide-out drawer (full-width on mobile, ~420px on desktop) with dialog semantics (role=dialog, aria-modal, focus trap, Esc to close). Hosts the item list, the empty state and the summary with checkout CTA. Covers AC1, AC2, AC6, AC7."
+    },
+    {
+      "name": "CartItemRow",
+      "layer": "controller",
+      "responsibility": "React UI component (mapped to 'controller'). Renders one line item: product image (with alt text), title, variant (size/color), unit price and subtotal (unit price x quantity). Renders all text as React text nodes (no dangerouslySetInnerHTML), so product data cannot inject markup. Covers AC3."
+    },
+    {
+      "name": "QuantityControl",
+      "layer": "controller",
+      "responsibility": "React UI component (mapped to 'controller'). '+' and '-' buttons with a read-only quantity display. '-' is disabled at quantity 1, '+' is disabled at the maximum of 10. Dispatches update actions; the total recalculates immediately via the store selector. Covers AC4."
+    },
+    {
+      "name": "RemoveItemButton",
+      "layer": "controller",
+      "responsibility": "React UI component (mapped to 'controller'). Trash-icon button with visible/aria label 'Remove <title>' next to each item; dispatches the remove action for that line item. Covers AC5."
+    },
+    {
+      "name": "EmptyCartState",
+      "layer": "controller",
+      "responsibility": "React UI component (mapped to 'controller'). Friendly kid-oriented message plus a 'Continue Shopping' button that closes the drawer and returns to the product list. Shown when the cart has no items. Covers AC6."
+    },
+    {
+      "name": "CartSummary",
+      "layer": "controller",
+      "responsibility": "React UI component (mapped to 'controller'). Footer of the drawer showing total price (sum of subtotals) and a prominent 'Proceed to Checkout' button, disabled while the cart is empty. Covers AC4, AC7."
+    },
+    {
+      "name": "KidsTheme",
+      "layer": "controller",
+      "responsibility": "Stylesheet/theme tokens (src/styles.css; mapped to 'controller' as the presentation layer). Playful rounded web font with a safe fallback stack, pastel and vibrant accent CSS custom properties, generous spacing, and responsive breakpoints. Text/background contrast meets WCAG AA (4.5:1) and focus outlines remain visible. Fonts are self-hosted or system fallbacks; no third-party scripts are loaded. Covers AC1, AC2."
+    },
+    {
+      "name": "cartSlice",
+      "layer": "service",
+      "responsibility": "Redux Toolkit slice (mapped to 'service': state and business logic). Actions: addItem, updateQuantity, removeItem, clearCart, openDrawer/closeDrawer. Reducers validate and clamp quantity to an integer in 1..10 and ignore unknown item ids. Selectors: selectCartItems, selectItemCount, selectItemSubtotal, selectCartTotal (integer cents). Covers AC1, AC3, AC4, AC5, AC6."
+    },
+    {
+      "name": "cartService",
+      "layer": "service",
+      "responsibility": "Plain JS module (src/services; mapped to 'service'). Pure helper functions: computeSubtotal, computeTotal, formatPrice (Intl.NumberFormat USD), clampQuantity, and the dispatch-facing add/update/remove operations. Pure functions keep it unit-testable with Jest. Covers AC3, AC4, AC5."
+    },
+    {
+      "name": "cartStorage",
+      "layer": "repository",
+      "responsibility": "localStorage wrapper (src/services; mapped to 'repository': persistence). Stores only a minimal cart payload (item id, variant, quantity) under a namespaced key, never PII, tokens or secrets. Reads are wrapped in try/catch with JSON.parse, then schema-validated through cartValidators; corrupt, oversized or tampered data is discarded and the cart starts empty. Prices and titles are re-hydrated from the trusted product catalog, never from storage. Covers AC1 (persistent counter), AC3, AC4, AC5."
+    },
+    {
+      "name": "CartItemDTO",
+      "layer": "dto",
+      "responsibility": "Data shape (JSDoc typedef / PropTypes; mapped to 'dto'). { id: string, title: string, image: string, variant: {size?: string, color?: string}, unitPriceCents: integer >= 0, quantity: integer 1..10 }. Used for the Redux state and the persisted subset. Covers AC3."
+    },
+    {
+      "name": "cartValidators",
+      "layer": "dto",
+      "responsibility": "Validation helpers (src/utils; mapped to 'dto'). isValidQuantity (Number.isInteger and 1..10), isValidCartItem, sanitizeStoredCart (drops unknown keys, enforces types and a max of 50 line items), and isSafeImageUrl (allows only relative paths or https URLs; rejects javascript:, data: and other schemes). Covers AC3, AC4."
+    }
+  ],
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/cart (UI: open cart drawer via CartIcon; selector selectItemCount drives the badge)",
+      "covers_ac": ["AC1", "AC2"],
+      "responses": {
+        "200": "Drawer renders with items or the empty state; badge shows the live total quantity",
+        "404": "N/A client-side; an unknown route falls back to the product list"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/cart/items (UI: render line items via selectCartItems)",
+      "covers_ac": ["AC3"],
+      "responses": {
+        "200": "Each row shows image, title, variant, unit price and subtotal",
+        "204": "Cart empty, so EmptyCartState is rendered instead (see AC6)"
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/cart/items/:id/quantity (service action updateQuantity({id, quantity}))",
+      "covers_ac": ["AC4"],
+      "responses": {
+        "200": "Quantity updated within 1..10; subtotal and total recalculated immediately",
+        "400": "Non-integer or out-of-range quantity is rejected or clamped, state unchanged",
+        "404": "Unknown item id is ignored, state unchanged"
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/cart/items/:id (service action removeItem({id}))",
+      "covers_ac": ["AC5"],
+      "responses": {
+        "200": "Item removed, total and badge updated",
+        "404": "Unknown item id is ignored, state unchanged"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/cart (UI: empty state branch when selectItemCount === 0)",
+      "covers_ac": ["AC6"],
+      "responses": {
+        "200": "Friendly message plus a 'Continue Shopping' button that closes the drawer and shows the product list"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/checkout (UI navigation from the 'Proceed to Checkout' button; placeholder route)",
+      "covers_ac": ["AC7"],
+      "responses": {
+        "200": "Navigates to the checkout placeholder when the cart has items",
+        "409": "Button disabled and navigation blocked when the cart is empty"
+      }
+    }
+  ],
+  "security_controls": [
+    "XSS: all product and cart text is rendered through React's default escaping; dangerouslySetInnerHTML, innerHTML and eval are prohibited in cart code (enforce with eslint react/no-danger).",
+    "Image URL safety: isSafeImageUrl allows only relative or https image sources; other schemes (javascript:, data:) are rejected and a placeholder image is shown. Images have alt text.",
+    "Input validation: quantity is changed only via +/- buttons, so no free text is accepted; reducers still validate Number.isInteger and clamp to 1..10 (defense in depth against dispatch from the console or tampered storage).",
+    "Safe localStorage handling: store only id, variant and quantity under a namespaced key; wrap read/write in try/catch (quota, privacy mode, disabled storage); JSON.parse then schema-validate with sanitizeStoredCart; cap the line-item count at 50 and the payload at a few KB; discard on failure.",
+    "Untrusted persisted data: prices, titles and images are re-hydrated from the trusted product catalog, never from localStorage, so editing storage cannot lower a price. Any price shown is display-only; the authoritative price must be re-validated server-side at checkout (out of scope for CCP-2).",
+    "Money handling: prices are integer cents, totals are computed from state by pure functions and formatted only at render, avoiding floating-point drift.",
+    "No secrets: no API keys, tokens or credentials in source, bundle or storage; any configuration comes from environment variables at build time and is limited to non-secret values. Run a secret scan (check 4 of the security-compliance-review skill) before PR.",
+    "No PII in storage or logs: no console logging of cart contents or user data; production builds drop console.* statements.",
+    "Error handling: failures such as storage errors or corrupt data are caught and shown as a friendly generic message; no stack traces or internal details are displayed to the user.",
+    "Navigation safety: the checkout CTA uses a fixed internal route (/checkout), with no user-supplied redirect target (prevents open redirects). External links, if any, use rel='noopener noreferrer'.",
+    "Dependency hygiene (OWASP A06): pin versions via the lockfile and run `npm audit` in CI; add no third-party scripts or CDNs to the cart; recommend a CSP (default-src 'self'; img-src 'self' https:; no unsafe-inline scripts) at the hosting layer.",
+    "AuthN/AuthZ: the cart is anonymous and client-side for this story, so each UI route/action is public by design; cross-user data exposure is not applicable. When a backend is added, per-endpoint authorization must be added.",
+    "Accessibility and safe-UX for kids: drawer uses dialog semantics, focus trap and Esc to close; buttons have aria-labels; a minimum 44px touch target; no external trackers or ads, and no data collection from minors."
+  ],
+  "threats": [
+    {
+      "threat": "Cross-site scripting (A03 Injection) via malicious product title, variant or image URL rendered in the cart",
+      "mitigation": "React auto-escaping, a ban on dangerouslySetInnerHTML, isSafeImageUrl scheme allow-list, catalog-sourced display fields, and a recommended CSP"
+    },
+    {
+      "threat": "Tampered localStorage (e.g. altered price, negative or huge quantity, oversized or malformed JSON) causing wrong totals or a crash (A04/A08 Insecure design / Integrity failures)",
+      "mitigation": "Store only id, variant and quantity; schema-validate and clamp on load; re-hydrate prices from the trusted catalog; try/catch with a safe empty-cart fallback; cap size and item count"
+    },
+    {
+      "threat": "Invalid quantity input (NaN, float, 0, negative, over the max) leading to incorrect totals or denial of service",
+      "mitigation": "Button-only quantity changes, isValidQuantity and clampQuantity in the reducer, and integer-cent arithmetic"
+    },
+    {
+      "threat": "Client-side price manipulation (A04) at checkout",
+      "mitigation": "Treat client prices as display-only; require server-side re-pricing at checkout, noted as a dependency for the future backend story"
+    },
+    {
+      "threat": "Secrets or PII leaked in the bundle, storage or console logs (A02/A09)",
+      "mitigation": "No secrets in code; configuration from build-time environment variables (non-secret only); no PII stored; strip console.* in production; secret scan before PR"
+    },
+    {
+      "threat": "Vulnerable or malicious third-party dependency (A06 / supply chain)",
+      "mitigation": "Lockfile pinning, `npm audit` in CI, minimal dependencies, and no third-party scripts or CDNs"
+    },
+    {
+      "threat": "Open redirect or unsafe navigation from the checkout CTA or Continue Shopping button",
+      "mitigation": "Fixed internal routes only, with no user-controlled URLs or query-driven redirects"
+    },
+    {
+      "threat": "Information disclosure through verbose error messages (A05/A09)",
+      "mitigation": "Generic user-facing errors; details never rendered into the DOM; no stack traces displayed"
+    }
+  ]
+}

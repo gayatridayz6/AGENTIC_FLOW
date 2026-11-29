@@ -1,0 +1,17 @@
+{
+  "status": "passed",
+  "attempts": 1,
+  "max_retries": 3,
+  "tests_total": 42,
+  "tests_passed": 42,
+  "test_suites": 3,
+  "lines_pct": 86.97,
+  "statements_pct": 84.11,
+  "functions_pct": 88.76,
+  "branches_pct": 71.25,
+  "line_covered": 227,
+  "line_missed": 34,
+  "line_coverage_pct": 86.97,
+  "thresholds_met": true,
+  "updated_at": "2026-11-29T18:00:03Z"
+}
