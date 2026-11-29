@@ -7,6 +7,7 @@ import cartServiceDefault, {
   addItem,
   apiClient,
   mapError,
+  mergeItems,
 } from '../services/cartService';
 
 // axios.create() runs when cartService is first imported, so we mock axios with a
@@ -46,9 +47,65 @@ describe('cartService configuration', () => {
     expect(ADD_TO_CART_PATH).toBe('/api/cart/add');
   });
 
-  it('AC8: exposes apiClient and a default export with addItem', () => {
+  it('AC8: exposes apiClient and a default export with addItem and mergeItems', () => {
     expect(apiClient.post).toBe(mockPost);
     expect(cartServiceDefault.addItem).toBe(addItem);
+    expect(cartServiceDefault.mergeItems).toBe(mergeItems);
+  });
+});
+
+describe('mergeItems (CCP-3 guest -> logged-in merge)', () => {
+  const guestItems = [
+    { productId: 'p-1001', quantity: 2 },
+    { productId: 'p-1002', quantity: 1 },
+    { productId: 'p-1004', quantity: 3 },
+  ];
+
+  it('CCP-3 AC-4: replays every guest item sequentially through POST /api/cart/add and returns the last response', async () => {
+    const order = [];
+    mockPost.mockImplementation(async (_url, body) => {
+      order.push(body.productId);
+      return { data: { items: [body], count: order.length } };
+    });
+
+    const result = await mergeItems(guestItems);
+
+    expect(mockPost).toHaveBeenCalledTimes(3);
+    expect(mockPost).toHaveBeenNthCalledWith(1, '/api/cart/add', { productId: 'p-1001', quantity: 2 });
+    expect(mockPost).toHaveBeenNthCalledWith(2, '/api/cart/add', { productId: 'p-1002', quantity: 1 });
+    expect(mockPost).toHaveBeenNthCalledWith(3, '/api/cart/add', { productId: 'p-1004', quantity: 3 });
+    expect(order).toEqual(['p-1001', 'p-1002', 'p-1004']);
+    expect(result).toEqual({ items: [{ productId: 'p-1004', quantity: 3 }], count: 3 });
+  });
+
+  it('CCP-3 AC-4: an empty guest cart makes no request and returns null', async () => {
+    await expect(mergeItems([])).resolves.toBeNull();
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
+  it('CCP-3 AC-4: stops at the first failure with a safe CartError and does not replay the remaining items', async () => {
+    mockPost
+      .mockResolvedValueOnce({ data: { items: [], count: 2 } })
+      .mockRejectedValueOnce({ response: { status: 500, data: { message: 'internal detail' } } });
+
+    const err = await captureRejection(mergeItems(guestItems));
+
+    expect(err).toBeInstanceOf(CartError);
+    expect(err.code).toBe('SERVER_ERROR');
+    expect(err.message).toBe(GENERIC_ERROR_MESSAGE);
+    expect(mockPost).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['malformed productId', [{ productId: '<script>', quantity: 1 }]],
+    ['quantity out of range', [{ productId: 'p-1001', quantity: 100 }]],
+    ['more than 100 entries', Array.from({ length: 101 }, (_, i) => ({ productId: `p${i}`, quantity: 1 }))],
+  ])('CCP-3 AC-4: rejects a schema-invalid guest cart (%s) before any request', async (_label, items) => {
+    const err = await captureRejection(mergeItems(items));
+    expect(err).toBeInstanceOf(CartError);
+    expect(err.code).toBe('INVALID_INPUT');
+    expect(err.message).toBe(GENERIC_ERROR_MESSAGE);
+    expect(mockPost).not.toHaveBeenCalled();
   });
 });
 
