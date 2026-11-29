@@ -1,5 +1,7 @@
 {
     "airun.settings": {
         "workspaceId": "6e66478a-b72b-4e19-b797-e5797fa04d2e"
-    }
+    },
+    "github.copilot.chat.agentDebugLog.enabled": true,
+    "chat.agentHost.agentDebugLog.enabled": true
 }

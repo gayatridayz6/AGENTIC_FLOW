@@ -1,0 +1,6 @@
+{
+  "_comment": "USD per 1M tokens as [input, output]. Placeholder values - set to your contracted pricing. Only affects cost; token counts come from telemetry.",
+  "claude-sonnet-4.5": [3.00, 15.00],
+  "gpt-4.1": [2.00, 8.00],
+  "default": [3.00, 15.00]
+}

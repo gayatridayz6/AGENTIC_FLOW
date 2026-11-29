@@ -13,7 +13,7 @@ Write evidence only. Numbers come from scripts, never from model memory.
 ## Evidence Files
 - `workspace/artifacts/self-healing/coverage.json` (from scripts/self_heal.py)
 - `workspace/artifacts/self-healing/attempts.json` (from scripts/self_heal.py)
-- `logs/cost.json` (from scripts/cost_monitor.py)
+- `logs/cost.json` (from scripts/cost_monitor.py, derived from Copilot OTel telemetry; has `by_agent`, `by_model`, totals)
 - `workspace/artifacts/dashboard.html` (generated from the files above)
 
 ## Rules

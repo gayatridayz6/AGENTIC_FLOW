@@ -1,0 +1,84 @@
+{
+  "generated_at": "2026-11-28T14:21:26.144674+00:00",
+  "source": "copilot-otel",
+  "by_agent": {
+    "3.dev_agent": {
+      "input_tokens": 200138,
+      "output_tokens": 46901,
+      "calls": 14,
+      "cost_usd": 1.303929,
+      "total_tokens": 247039
+    },
+    "4.test_agent": {
+      "input_tokens": 104155,
+      "output_tokens": 21226,
+      "calls": 9,
+      "cost_usd": 0.378118,
+      "total_tokens": 125381
+    },
+    "5.heal_agent": {
+      "input_tokens": 52473,
+      "output_tokens": 9996,
+      "calls": 6,
+      "cost_usd": 0.184914,
+      "total_tokens": 62469
+    },
+    "orchestrator_agent": {
+      "input_tokens": 51369,
+      "output_tokens": 5351,
+      "calls": 6,
+      "cost_usd": 0.234372,
+      "total_tokens": 56720
+    },
+    "2.arch_agent": {
+      "input_tokens": 38285,
+      "output_tokens": 10685,
+      "calls": 5,
+      "cost_usd": 0.27513,
+      "total_tokens": 48970
+    },
+    "7.dashboard_agent": {
+      "input_tokens": 30141,
+      "output_tokens": 5503,
+      "calls": 4,
+      "cost_usd": 0.104306,
+      "total_tokens": 35644
+    },
+    "1.req_agent": {
+      "input_tokens": 22038,
+      "output_tokens": 5253,
+      "calls": 4,
+      "cost_usd": 0.144909,
+      "total_tokens": 27291
+    },
+    "6.pr_agent": {
+      "input_tokens": 16956,
+      "output_tokens": 2275,
+      "calls": 3,
+      "cost_usd": 0.052112,
+      "total_tokens": 19231
+    }
+  },
+  "by_model": {
+    "claude-sonnet-4.5": {
+      "input_tokens": 311830,
+      "output_tokens": 68190,
+      "calls": 29,
+      "cost_usd": 1.95834,
+      "total_tokens": 380020
+    },
+    "gpt-4.1": {
+      "input_tokens": 203725,
+      "output_tokens": 39000,
+      "calls": 22,
+      "cost_usd": 0.71945,
+      "total_tokens": 242725
+    }
+  },
+  "total_input_tokens": 515555,
+  "total_output_tokens": 107190,
+  "total_tokens": 622745,
+  "total_usd": 2.67779,
+  "models_without_rate": [],
+  "unattributed_tokens": 0
+}

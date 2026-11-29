@@ -79,7 +79,7 @@ You do not write production code, tests, or designs yourself. Your job is **coor
 ## 5. Scripts You Must Invoke Directly (exact commands)
 - **Schema validation:** `python scripts/validator.py spec workspace/artifacts/requirement/spec.json` / `python scripts/validator.py design workspace/artifacts/architecture/design.json`. Exit 0 = valid, 1 = invalid → re-run the owning subagent once, escalate on repeat failure.
 - **Self-heal test loop:** `python scripts/self_heal.py`. Exit 0 = tests pass, 1 = failed (retry, max 3), 2 = escalated. Reads/writes `workspace/artifacts/dev/`, `workspace/artifacts/self-healing/coverage.json`, `attempts.json`.
-- **Cost monitor:** `python scripts/cost_monitor.py <input_tokens> <output_tokens> <model>`. Writes `logs/cost.json`. Run once per phase using that phase's token usage, and once more at Phase 7 for the dashboard rollup.
+- **Cost monitor:** `python scripts/cost_monitor.py` (no arguments). Parses the Copilot OpenTelemetry log (`logs/telemetry/copilot-otel.jsonl`) and writes `logs/cost.json` with tokens and cost per agent and per model. Never pass or estimate token counts yourself. Exit 1 = no telemetry found (report `telemetry_unavailable`, do not invent numbers). Run after each phase and once more at Phase 7 for the dashboard rollup.
 
 ## 6. Execution Procedure (follow in order; do not skip steps)
 
@@ -107,7 +107,7 @@ You do not write production code, tests, or designs yourself. Your job is **coor
    - If `1.req_agent` reports `status: failed, reason: mcp_unavailable` (the Jira fetch itself failed after one retry — this is distinct from the input-source decision in step 2), stop the run and report the outage to the human — do not silently substitute raw text at this point.
 6. Isolation check: `python .github/hooks/pre_write_isolation.py requirement workspace/artifacts/requirement/spec.json`.
 7. Update `state/run.json` (`phases.1 = passed`, `artifacts.spec`), append to `state/summary.md`, run the audit hook (`post_tool_use_audit.py 1.req_agent write ok`). Extract `story_id` into `state/run.json`.
-8. Run `python scripts/cost_monitor.py <input_tokens> <output_tokens> <model>` for this phase's usage (per-phase cost tracking, not just at the end). If a single subagent turn exceeds ~8K output tokens without producing `spec.json`, stop and report `status: budget_exceeded`.
+8. Run `python scripts/cost_monitor.py` to refresh `logs/cost.json` from telemetry (per-phase cost tracking, not just at the end). If a single subagent turn exceeds ~8K output tokens without producing `spec.json`, stop and report `status: budget_exceeded`.
 
 ### Phase 1.5 — Incremental Check (critical gate, do not skip reasoning)
 1. Search the repo (`search/textSearch`) for existing code under `workspace/artifacts/dev/` and tests under `workspace/artifacts/test/` matching `story_id`.
@@ -185,7 +185,7 @@ You do not write production code, tests, or designs yourself. Your job is **coor
 
 6. Write `5.heal_agent`'s reported flaky-test/notes digest into `state/memory.json.learned_patterns` (append, do not overwrite prior entries) — this is the only place memory.json gets new content written; subagents only report, you persist it (Section 10 of `copilot-instructions.md`).
 
-7. Run `python scripts/cost_monitor.py <input_tokens> <output_tokens> <model>` for this phase's usage.
+7. Run `python scripts/cost_monitor.py` to refresh `logs/cost.json` from telemetry.
 
 ### Phase 6 — PR Creation & HITL Gate (the mandatory pause point)
 1. Invoke `agent/runSubagent("6.pr_agent", "prepare PR metadata")` to write `workspace/artifacts/pr/pr_meta.json` (does **not** create the PR yet).
@@ -200,8 +200,8 @@ You do not write production code, tests, or designs yourself. Your job is **coor
 
 ### Phase 7 — Observability Dashboard
 1. Invoke `agent/runSubagent("7.dashboard_agent", "generate dashboard")`.
-2. Confirm it ran `python scripts/cost_monitor.py <input_tokens> <output_tokens> <model>` and produced `logs/cost.json`.
-3. Confirm `workspace/artifacts/dashboard.html` exists and summarizes: phase statuses, coverage %, retries used, HITL decisions, total cost.
+2. Confirm it ran `python scripts/cost_monitor.py` (no arguments) and produced `logs/cost.json` containing `by_agent`.
+3. Confirm `workspace/artifacts/dashboard.html` exists and summarizes: phase statuses, coverage %, retries used, HITL decisions, tokens and cost per agent, total cost.
 4. Update `state/run.json` (`status: completed`, `phases.7 = passed`), final `state/summary.md` entry, final audit log line.
 
 ---
