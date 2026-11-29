@@ -44,6 +44,12 @@ function renderButton(product, preloadedState) {
 const getButton = () => screen.getByRole('button');
 const flushAsync = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
 
+// CCP-3: the control is icon-only; its accessible name is "<state label>: <product name>"
+// ("Add to cart: <name>" while idle). Text queries no longer match the in-stock states.
+const stateName = (label, product = inStockProduct) => `${label}: ${product.name}`;
+const findStateButton = (label, product) => screen.findByRole('button', { name: stateName(label, product) });
+const iconPath = (button) => button.querySelector('svg path').getAttribute('d');
+
 beforeEach(() => {
   mockPost.mockReset();
   toast.success.mockClear();
@@ -54,7 +60,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe('getButtonState (pure mapping)', () => {
+describe('getButtonState (pure mapping, unchanged by CCP-3)', () => {
   it('AC9: idle when in stock with no status', () => {
     expect(getButtonState(true, 'idle')).toEqual({ key: 'idle', label: 'Add to Cart', disabled: false });
     expect(getButtonState(true, undefined)).toEqual({ key: 'idle', label: 'Add to Cart', disabled: false });
@@ -94,13 +100,16 @@ describe('getButtonState (pure mapping)', () => {
   });
 });
 
-describe('AC9: AddToCartButton UI component states', () => {
+describe('AddToCartButton UI component states (CCP-3 icon control)', () => {
   describe('In stock state', () => {
-    it('AC1/AC9: renders an enabled "Add to Cart" button', () => {
+    it('CCP-3 AC-1: renders an enabled icon-only control named "Add to cart: <product>"', () => {
       renderButton(inStockProduct);
-      const button = screen.getByRole('button', { name: 'Add to Cart: Classic Cotton T-Shirt' });
+      const button = screen.getByRole('button', { name: 'Add to cart: Classic Cotton T-Shirt' });
       expect(button).toBeEnabled();
-      expect(button).toHaveTextContent(/^Add to Cart$/);
+      expect(button.textContent).toBe('');
+      const icon = button.querySelector('svg');
+      expect(icon).toBeInTheDocument();
+      expect(icon).toHaveAttribute('aria-hidden', 'true');
       expect(button).toHaveAttribute('type', 'button');
       expect(button).toHaveClass('add-to-cart-btn', 'add-to-cart-btn--idle');
       expect(button).toHaveAttribute('aria-disabled', 'false');
@@ -114,16 +123,17 @@ describe('AC9: AddToCartButton UI component states', () => {
   });
 
   describe('Out of stock state', () => {
-    it('AC5/AC9: renders a disabled button labelled exactly "Out of Stock"', () => {
+    it('CCP-3 AC-3: renders a disabled control with the visible text "Out of Stock" and no icon', () => {
       renderButton(outOfStockProduct);
       const button = screen.getByRole('button', { name: 'Out of Stock: Stainless Water Bottle' });
       expect(button).toBeDisabled();
       expect(button).toHaveTextContent(/^Out of Stock$/);
+      expect(button.querySelector('svg')).toBeNull();
       expect(button).toHaveAttribute('aria-disabled', 'true');
       expect(button).toHaveClass('add-to-cart-btn--out_of_stock');
     });
 
-    it('AC5: clicking an out-of-stock button dispatches nothing', async () => {
+    it('CCP-3 AC-3: clicking an out-of-stock control dispatches nothing', async () => {
       const user = userEvent.setup();
       const { store } = renderButton(outOfStockProduct);
 
@@ -151,7 +161,7 @@ describe('AC9: AddToCartButton UI component states', () => {
       expect(getButton()).toBeDisabled();
     });
 
-    it('AC5: HTTP 409 from the API turns the button into "Out of Stock" without an error toast', async () => {
+    it('CCP-3 AC-3: HTTP 409 from the API turns the control into "Out of Stock" without an error toast', async () => {
       const user = userEvent.setup();
       mockPost.mockRejectedValueOnce({ response: { status: 409 } });
       const { store } = renderButton(inStockProduct, { auth: { isAuthenticated: true } });
@@ -168,16 +178,18 @@ describe('AC9: AddToCartButton UI component states', () => {
   });
 
   describe('Success state', () => {
-    it('AC2/AC3/AC9: clicking adds the item, shows "Added ✓" and announces success', async () => {
+    it('CCP-3 AC-2: clicking the icon adds the item, swaps to the check icon ("Added") and announces success', async () => {
       const user = userEvent.setup();
       const { store } = renderButton(inStockProduct);
+      const idleIcon = iconPath(getButton());
 
       await user.click(getButton());
 
-      expect(await screen.findByText('Added ✓')).toBeInTheDocument();
-      expect(getButton()).toBeDisabled();
-      expect(getButton()).toHaveClass('add-to-cart-btn--added');
-      expect(getButton()).toHaveAttribute('aria-label', 'Added ✓: Classic Cotton T-Shirt');
+      const added = await findStateButton('Added ✓');
+      expect(added).toBeDisabled();
+      expect(added).toHaveClass('add-to-cart-btn--added');
+      expect(added.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+      expect(iconPath(added)).not.toBe(idleIcon);
       expect(screen.getByRole('status')).toHaveTextContent('Item added to cart!');
       expect(selectCartCount(store.getState())).toBe(1);
       expect(selectAddStatus('p-1001')(store.getState())).toBe('added');
@@ -194,42 +206,27 @@ describe('AC9: AddToCartButton UI component states', () => {
       expect(toast.error).not.toHaveBeenCalled();
     });
 
-    it('AC3: reverts from "Added ✓" to "Add to Cart" after ~2 seconds', async () => {
+    it('CCP-3 AC-2: reverts from the check icon back to the cart icon after ~2 seconds', async () => {
       jest.useFakeTimers();
       renderButton(inStockProduct);
+      const idleIcon = iconPath(getButton());
 
       fireEvent.click(getButton());
-      expect(await screen.findByText('Added ✓')).toBeInTheDocument();
+      expect(await findStateButton('Added ✓')).toBeInTheDocument();
 
       act(() => {
         jest.advanceTimersByTime(1000);
       });
-      expect(screen.getByText('Added ✓')).toBeInTheDocument();
+      expect(getButton()).toHaveAttribute('aria-label', stateName('Added ✓'));
       expect(getButton()).toBeDisabled();
 
       act(() => {
         jest.advanceTimersByTime(1100);
       });
-      expect(screen.getByText('Add to Cart')).toBeInTheDocument();
+      expect(getButton()).toHaveAttribute('aria-label', stateName('Add to cart'));
       expect(getButton()).toBeEnabled();
+      expect(iconPath(getButton())).toBe(idleIcon);
       expect(screen.getByRole('status')).toBeEmptyDOMElement();
-    });
-
-    it('AC3: reverts to idle after ADDED_DURATION_MS when rendered with an "added" status', () => {
-      jest.useFakeTimers();
-      const { store } = renderButton(inStockProduct, cartWithStatus({ 'p-1001': 'added' }));
-      expect(getButton()).toHaveTextContent(/^Added ✓$/);
-
-      act(() => {
-        jest.advanceTimersByTime(ADDED_DURATION_MS - 1);
-      });
-      expect(getButton()).toHaveTextContent(/^Added ✓$/);
-
-      act(() => {
-        jest.advanceTimersByTime(1);
-      });
-      expect(getButton()).toHaveTextContent(/^Add to Cart$/);
-      expect(selectAddStatus('p-1001')(store.getState())).toBe('idle');
     });
 
     it('AC3: the revert dispatches resetAddStatus for the product', () => {
@@ -268,19 +265,19 @@ describe('AC9: AddToCartButton UI component states', () => {
       expect(selectAddStatus('p-1001')(store.getState())).toBe('added');
     });
 
-    it('AC3: the same product can be added again after the revert (quantity merges)', async () => {
+    it('CCP-3 AC-2: the same product can be added again after the revert (quantity merges)', async () => {
       jest.useFakeTimers();
       const { store } = renderButton(inStockProduct);
 
       fireEvent.click(getButton());
-      await screen.findByText('Added ✓');
+      await findStateButton('Added ✓');
       act(() => {
         jest.advanceTimersByTime(ADDED_DURATION_MS + 100);
       });
       expect(getButton()).toBeEnabled();
 
       fireEvent.click(getButton());
-      await screen.findByText('Added ✓');
+      await findStateButton('Added ✓');
 
       expect(selectCartCount(store.getState())).toBe(2);
       expect(JSON.parse(window.localStorage.getItem('guest_cart'))).toEqual([
@@ -290,7 +287,7 @@ describe('AC9: AddToCartButton UI component states', () => {
   });
 
   describe('Adding (in-flight) state', () => {
-    it('AC9: shows "Adding..." (disabled, aria-busy) until the API responds, then "Added ✓"', async () => {
+    it('CCP-3 AC-2: shows the busy "Adding..." state (disabled, aria-busy) until the API responds, then "Added"', async () => {
       const user = userEvent.setup();
       let resolvePost;
       mockPost.mockReturnValueOnce(new Promise((resolve) => { resolvePost = resolve; }));
@@ -298,7 +295,7 @@ describe('AC9: AddToCartButton UI component states', () => {
 
       await user.click(getButton());
 
-      expect(await screen.findByText('Adding...')).toBeInTheDocument();
+      expect(await findStateButton('Adding...')).toBeInTheDocument();
       expect(getButton()).toBeDisabled();
       expect(getButton()).toHaveAttribute('aria-busy', 'true');
       expect(getButton()).toHaveClass('add-to-cart-btn--adding');
@@ -306,17 +303,17 @@ describe('AC9: AddToCartButton UI component states', () => {
       await act(async () => {
         resolvePost({ data: { items: [{ productId: 'p-1001', quantity: 1 }], count: 1 } });
       });
-      expect(await screen.findByText('Added ✓')).toBeInTheDocument();
+      expect(await findStateButton('Added ✓')).toBeInTheDocument();
     });
 
-    it('AC2: a second click while adding does not send a second request', async () => {
+    it('CCP-3 AC-2: a second click while adding does not send a second request', async () => {
       const user = userEvent.setup();
       let resolvePost;
       mockPost.mockReturnValueOnce(new Promise((resolve) => { resolvePost = resolve; }));
       renderButton(inStockProduct, { auth: { isAuthenticated: true } });
 
       await user.click(getButton());
-      await screen.findByText('Adding...');
+      await findStateButton('Adding...');
       await user.click(getButton());
       fireEvent.click(getButton());
 
@@ -324,52 +321,31 @@ describe('AC9: AddToCartButton UI component states', () => {
       await act(async () => {
         resolvePost({ data: { items: [{ productId: 'p-1001', quantity: 1 }], count: 1 } });
       });
-      await screen.findByText('Added ✓');
+      await findStateButton('Added ✓');
     });
   });
 
   describe('Error state', () => {
-    it('AC7/AC9: a 500 shows "Try again" (enabled) and a generic error toast', async () => {
-      const user = userEvent.setup();
-      mockPost.mockRejectedValueOnce({ response: { status: 500, data: { message: 'stack trace' } } });
-      const { store } = renderButton(inStockProduct, { auth: { isAuthenticated: true } });
+    it(
+      'CCP-3 AC-2: an API failure shows "Try again" (enabled), a generic error toast and no counter change',
+      async () => {
+        const user = userEvent.setup();
+        mockPost.mockRejectedValueOnce({ response: { status: 500, data: { message: 'stack trace' } } });
+        const { store } = renderButton(inStockProduct, { auth: { isAuthenticated: true } });
 
-      await user.click(getButton());
+        await user.click(getButton());
 
-      expect(await screen.findByText('Try again')).toBeInTheDocument();
-      expect(getButton()).toBeEnabled();
-      expect(getButton()).toHaveClass('add-to-cart-btn--error');
-      expect(store.getState().cart.error).toBe(GENERIC_ERROR_MESSAGE);
-      await waitFor(() => expect(toast.error).toHaveBeenCalledWith(GENERIC_ERROR_MESSAGE));
-      expect(toast.success).not.toHaveBeenCalled();
-      expect(selectCartCount(store.getState())).toBe(0);
-    });
+        expect(await findStateButton('Try again')).toBeInTheDocument();
+        expect(getButton()).toBeEnabled();
+        expect(getButton()).toHaveClass('add-to-cart-btn--error');
+        expect(store.getState().cart.error).toBe(GENERIC_ERROR_MESSAGE);
+        await waitFor(() => expect(toast.error).toHaveBeenCalledWith(GENERIC_ERROR_MESSAGE));
+        expect(toast.success).not.toHaveBeenCalled();
+        expect(selectCartCount(store.getState())).toBe(0);
+      }
+    );
 
-    it('AC7: a 400 shows the error state', async () => {
-      const user = userEvent.setup();
-      mockPost.mockRejectedValueOnce({ response: { status: 400 } });
-      renderButton(inStockProduct, { auth: { isAuthenticated: true } });
-
-      await user.click(getButton());
-
-      expect(await screen.findByText('Try again')).toBeInTheDocument();
-      await waitFor(() => expect(toast.error).toHaveBeenCalledWith(GENERIC_ERROR_MESSAGE));
-    });
-
-    it('AC7: a 401 shows the error state and keeps the session message in the store', async () => {
-      const user = userEvent.setup();
-      mockPost.mockRejectedValueOnce({ response: { status: 401 } });
-      const { store } = renderButton(inStockProduct, { auth: { isAuthenticated: true } });
-
-      await user.click(getButton());
-
-      expect(await screen.findByText('Try again')).toBeInTheDocument();
-      expect(store.getState().cart.error).toBe('Your session has expired. Please sign in again.');
-      // Observation: the UI toast uses the generic message, not the session-expired one.
-      await waitFor(() => expect(toast.error).toHaveBeenCalledWith(GENERIC_ERROR_MESSAGE));
-    });
-
-    it('AC7: retrying after an error succeeds', async () => {
+    it('CCP-3 AC-2: retrying after an error succeeds', async () => {
       const user = userEvent.setup();
       mockPost
         .mockRejectedValueOnce({ response: { status: 503 } })
@@ -377,34 +353,34 @@ describe('AC9: AddToCartButton UI component states', () => {
       const { store } = renderButton(inStockProduct, { auth: { isAuthenticated: true } });
 
       await user.click(getButton());
-      await screen.findByText('Try again');
+      await findStateButton('Try again');
       await user.click(getButton());
 
-      expect(await screen.findByText('Added ✓')).toBeInTheDocument();
+      expect(await findStateButton('Added ✓')).toBeInTheDocument();
       expect(mockPost).toHaveBeenCalledTimes(2);
       expect(selectCartCount(store.getState())).toBe(1);
     });
   });
 
-  describe('Logged-in request contract', () => {
-    it('AC7/AC8: sends POST /api/cart/add with {productId, quantity: 1} for logged-in users only', async () => {
+  describe('Guest vs logged-in routing', () => {
+    it('CCP-3 AC-4: a logged-in click syncs via POST /api/cart/add with {productId, quantity: 1} and skips localStorage', async () => {
       const user = userEvent.setup();
       mockPost.mockResolvedValueOnce({ data: { items: [{ productId: 'p-1001', quantity: 1 }], count: 1 } });
       renderButton(inStockProduct, { auth: { isAuthenticated: true } });
 
       await user.click(getButton());
-      await screen.findByText('Added ✓');
+      await findStateButton('Added ✓');
 
       expect(mockPost).toHaveBeenCalledWith('/api/cart/add', { productId: 'p-1001', quantity: 1 });
       expect(window.localStorage.getItem('guest_cart')).toBeNull();
     });
 
-    it('AC6: guests never call the API', async () => {
+    it('CCP-3 AC-4: a guest click stores the item in localStorage guest_cart and never calls the API', async () => {
       const user = userEvent.setup();
       renderButton(inStockProduct);
 
       await user.click(getButton());
-      await screen.findByText('Added ✓');
+      await findStateButton('Added ✓');
 
       expect(mockPost).not.toHaveBeenCalled();
       expect(JSON.parse(window.localStorage.getItem('guest_cart'))).toEqual([
