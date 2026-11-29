@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { CartError, GENERIC_ERROR_MESSAGE, addItem } from '../services/cartService';
-import { addGuestItem } from '../services/cartStorage';
+import { CartError, GENERIC_ERROR_MESSAGE, addItem, mergeItems } from '../services/cartService';
+import { addGuestItem, clearGuestCart, loadGuestCart } from '../services/cartStorage';
 import { isValidProductId, isValidQuantity, validateCartSchema } from '../utils/validators';
 import { selectIsAuthenticated } from './authSlice';
 
@@ -40,6 +40,47 @@ export const addToCart = createAsyncThunk(
   }
 );
 
+// In-flight guard: only one guest-cart merge may run at a time.
+let mergeInFlight = false;
+
+// Replays the validated guest cart to the backend after login. Guest storage is cleared only
+// after every item succeeded; on failure the guest cart is kept and a safe error is set.
+export const mergeGuestCart = createAsyncThunk(
+  'cart/mergeGuestCart',
+  async (_arg, { getState, rejectWithValue }) => {
+    try {
+      if (!selectIsAuthenticated(getState())) {
+        return rejectWithValue({ code: 'UNAUTHENTICATED', message: GENERIC_ERROR_MESSAGE });
+      }
+      const guestItems = loadGuestCart(); // schema-validated; [] when missing or corrupt
+      if (guestItems.length === 0) return { items: null, count: null, merged: 0 };
+      const data = await mergeItems(guestItems);
+      const items = data && validateCartSchema(data.items) ? data.items : null;
+      const count = data && Number.isInteger(data.count) && data.count >= 0
+        ? data.count
+        : items
+          ? computeCount(items)
+          : null;
+      clearGuestCart();
+      return { items, count, merged: guestItems.length };
+    } catch (err) {
+      const code = err instanceof CartError ? err.code : 'UNKNOWN';
+      const message = err instanceof CartError ? err.message : GENERIC_ERROR_MESSAGE;
+      return rejectWithValue({ code, message });
+    } finally {
+      mergeInFlight = false;
+    }
+  },
+  {
+    condition: () => {
+      if (mergeInFlight) return false;
+      mergeInFlight = true;
+      return true;
+    },
+    dispatchConditionRejection: false,
+  }
+);
+
 const cartSlice = createSlice({
   name: 'cart',
   initialState,
@@ -69,6 +110,18 @@ const cartSlice = createSlice({
         const payload = action.payload || {};
         state.statusByProduct[String(action.meta.arg.productId)] =
           payload.code === 'OUT_OF_STOCK' ? 'out_of_stock' : 'error';
+        state.error = payload.message || GENERIC_ERROR_MESSAGE;
+      })
+      .addCase(mergeGuestCart.pending, (state) => {
+        state.error = null;
+      })
+      .addCase(mergeGuestCart.fulfilled, (state, action) => {
+        const { items, count } = action.payload;
+        if (items) state.items = items;
+        if (count !== null) state.count = count;
+      })
+      .addCase(mergeGuestCart.rejected, (state, action) => {
+        const payload = action.payload || {};
         state.error = payload.message || GENERIC_ERROR_MESSAGE;
       });
   },

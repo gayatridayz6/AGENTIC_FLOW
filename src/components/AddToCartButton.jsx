@@ -24,6 +24,46 @@ export function getButtonState(inStock, status) {
   }
 }
 
+// Static inline SVG glyphs (no user-controlled markup); decorative, hidden from assistive tech.
+function CartPlusIcon() {
+  return (
+    <svg
+      className="add-to-cart-btn__icon"
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        fill="currentColor"
+        d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM1 2v2h2l3.6 7.6-1.4 2.4A2 2 0 0 0 7 17h12v-2H7.4l1.1-2h7.5a2 2 0 0 0 1.7-1l3.6-6.5A1 1 0 0 0 20.4 4H5.2l-.9-2H1zm11 3h2v2h2v2h-2v2h-2V9h-2V7h2V5z"
+      />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg
+      className="add-to-cart-btn__icon"
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" />
+    </svg>
+  );
+}
+
+// Accessible name per state (design.json button_states): 'Add to cart: <product>' when idle.
+function getAriaLabel(key, label, name) {
+  if (key === 'idle') return `Add to cart: ${name}`;
+  return `${label}: ${name}`;
+}
+
 export function AddToCartButton({ product }) {
   const dispatch = useDispatch();
   const status = useSelector(selectAddStatus(product.id));
@@ -53,10 +93,16 @@ export function AddToCartButton({ product }) {
         disabled={disabled}
         aria-disabled={disabled}
         aria-busy={key === 'adding'}
-        aria-label={`${label}: ${product.name}`}
+        aria-label={getAriaLabel(key, label, product.name)}
         onClick={handleClick}
       >
-        {label}
+        {key === 'out_of_stock' ? (
+          <span className="add-to-cart-btn__text">{label}</span>
+        ) : key === 'added' ? (
+          <CheckIcon />
+        ) : (
+          <CartPlusIcon />
+        )}
       </button>
       <span className="sr-only" role="status" aria-live="polite">
         {key === 'added' ? SUCCESS_MESSAGE : ''}

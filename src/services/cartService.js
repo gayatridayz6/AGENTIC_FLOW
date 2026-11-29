@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { isValidProductId, isValidQuantity } from '../utils/validators';
+import { isValidProductId, isValidQuantity, validateCartSchema } from '../utils/validators';
 
 export const ADD_TO_CART_PATH = '/api/cart/add';
 export const REQUEST_TIMEOUT_MS = 10000;
@@ -49,4 +49,20 @@ export async function addItem(productId, quantity = 1) {
   }
 }
 
-export default { addItem };
+// Guest -> logged-in merge: replays validated guest items one by one through the existing
+// POST /api/cart/add (no new endpoint). Returns the last response { items, count }, or null
+// when there was nothing to merge. Throws a CartError on the first failure.
+export async function mergeItems(items) {
+  if (!validateCartSchema(items)) {
+    throw new CartError('INVALID_INPUT', GENERIC_ERROR_MESSAGE);
+  }
+  let last = null;
+  for (const entry of items) {
+    // Sequential on purpose: keeps ordering deterministic and stops at the first failure.
+    // eslint-disable-next-line no-await-in-loop
+    last = await addItem(entry.productId, entry.quantity);
+  }
+  return last;
+}
+
+export default { addItem, mergeItems };
