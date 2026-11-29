@@ -93,9 +93,9 @@ describe('AC10: responsive stylesheet (desktop and mobile)', () => {
     expect(block).toContain('.Toastify__toast-container--top-right');
   });
 
-  it('AC10: add-to-cart buttons are full width with a 44px minimum touch target', () => {
+  it('CCP-3 AC-1: the icon-only cart control keeps a 44x44px minimum touch target', () => {
     const rule = squash(baseCss).match(/\.add-to-cart-btn \{[^}]*\}/)[0];
-    expect(rule).toContain('width: 100%');
+    expect(rule).toContain('min-width: 44px');
     expect(rule).toContain('min-height: 44px');
   });
 

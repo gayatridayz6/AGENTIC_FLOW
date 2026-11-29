@@ -34,13 +34,19 @@ describe('ProductList', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(productsData.length);
   });
 
-  it('AC1: renders an Add to Cart / Out of Stock button on EVERY product card', () => {
+  it('CCP-3 AC-1: renders one cart icon control (or the Out of Stock label) on EVERY product card', () => {
     renderWithStore(<ProductList />);
     productsData.forEach((product) => {
       const card = screen.getByTestId(`product-card-${product.id}`);
       const buttons = within(card).getAllByRole('button');
       expect(buttons).toHaveLength(1);
-      expect(buttons[0]).toHaveTextContent(product.inStock ? 'Add to Cart' : 'Out of Stock');
+      if (product.inStock) {
+        expect(buttons[0]).toHaveAccessibleName(`Add to cart: ${product.name}`);
+        expect(buttons[0].querySelector('svg')).toBeInTheDocument();
+        expect(buttons[0].textContent).toBe('');
+      } else {
+        expect(buttons[0]).toHaveTextContent(/^Out of Stock$/);
+      }
     });
     expect(screen.getAllByRole('button')).toHaveLength(productsData.length);
   });
@@ -59,11 +65,11 @@ describe('ProductList', () => {
     });
   });
 
-  it('AC5: the count of "Out of Stock" buttons equals the count of unavailable products', () => {
+  it('CCP-3 AC-3: the count of "Out of Stock" controls equals the count of unavailable products', () => {
     renderWithStore(<ProductList />);
     const expected = productsData.filter((p) => !p.inStock).length;
     expect(screen.getAllByText('Out of Stock')).toHaveLength(expected);
-    expect(screen.getAllByText('Add to Cart')).toHaveLength(productsData.length - expected);
+    expect(screen.getAllByRole('button', { name: /^Add to cart: / })).toHaveLength(productsData.length - expected);
   });
 
   it('AC1: renders custom products passed via props', () => {
@@ -96,7 +102,7 @@ describe('ProductCard', () => {
     renderWithStore(<ul><ProductCard product={base} /></ul>);
     expect(screen.getByRole('heading', { name: 'Mug' })).toBeInTheDocument();
     expect(screen.getByText('$9.50')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add to Cart: Mug' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add to cart: Mug' })).toBeInTheDocument();
   });
 
   it('AC1: renders a lazy-loaded image with alt text for a safe http(s) image url', () => {
