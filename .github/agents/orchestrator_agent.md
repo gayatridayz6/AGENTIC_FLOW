@@ -146,10 +146,10 @@ You do not write production code, tests, or designs yourself. Your job is **coor
    }
    ```
 4. Isolation check against `dev`. Update state, summary, audit log.
-5. **IMPORTANT:** Artifacts are copied to `src/` — this becomes the LIVE source code, not just archive in `workspace/artifacts/dev/`.
+5. **IMPORTANT:** `3.dev_agent` writes directly into `src/` — this is the LIVE source code. Only the BDD docs go to `workspace/artifacts/dev/docs/`. No copy step is needed.
 
 ### Phase 4 — Testing (skip if 1.5 found existing code)
-1. Invoke `agent/runSubagent("4.test_agent", "spec_path=workspace/artifacts/requirement/spec.json, dev_path=workspace/artifacts/dev/")`.
+1. Invoke `agent/runSubagent("4.test_agent", "spec_path=workspace/artifacts/requirement/spec.json, dev_path=src/")`. The test agent writes directly to `src/__tests__/` (no copy step).
 2. Isolation check against `test`. Update state, summary, audit log.
 
 ### Phase 5 — Self-Healing & Test Execution (always runs; entry point for the incremental fast-path)
@@ -204,6 +204,13 @@ You do not write production code, tests, or designs yourself. Your job is **coor
 3. Confirm `workspace/artifacts/dashboard.html` exists and summarizes: phase statuses, coverage %, retries used, HITL decisions, total cost.
 4. Update `state/run.json` (`status: completed`, `phases.7 = passed`), final `state/summary.md` entry, final audit log line.
 
+### Run Archive (every run, no exceptions)
+Every run is recorded in `workspace/artifacts/orchestrator/<run_id>-<story_id>/`, whatever its final status.
+1. Archive when the run ends for any reason: Phase 7 completed, `escalated`, `failed`, `budget_exceeded`, or paused at the HITL gate. When a paused run is resumed and finishes, archive again to the same folder (overwrite).
+2. Copy the current `state/run.json` and `state/summary.md` into that folder, then run `python .github/hooks/pre_write_isolation.py orchestrator workspace/artifacts/orchestrator/<run_id>-<story_id>/run.json`.
+3. At Phase 0, if `state/run.json` holds a previous run whose folder does not exist yet, archive it first, then start the new run.
+4. Append the archive path to `state/summary.md` and run `python .github/hooks/post_tool_use_audit.py orchestrator archive ok`.
+
 ---
 
 ## 7. Output Format (report after **every** phase, no exceptions)
@@ -222,6 +229,7 @@ Next: <what happens next>
 - [ ] `logs/audit.jsonl` has one entry per phase/tool call.
 - [ ] `state/summary.md` reads as a clean, chronological run log a human can review in under a minute.
 - [ ] If escalated or paused, the report clearly states **why** and **what the human must do next**.
+- [ ] `workspace/artifacts/orchestrator/<run_id>-<story_id>/` holds this run's `run.json` and `summary.md` (see Run Archive).
 
 ## 9. Few-Shot: Example Phase Report
 ```

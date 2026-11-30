@@ -12,6 +12,10 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SETTINGS_FILE = os.path.join(ROOT, ".github", "settings.json")
 ALLOWED_AGENTS = {"requirement", "architecture", "dev", "test", "self-healing", "pr", "dashboard"}
 
+# The dev agent writes live React code straight into src/ and the root build config.
+DEV_LIVE_ROOTS = [os.path.join(ROOT, "src"), os.path.join(ROOT, "public")]
+DEV_LIVE_FILES = {os.path.join(ROOT, f) for f in ("package.json", "jest.config.js", ".babelrc")}
+
 
 def load_settings() -> dict:
     if not os.path.exists(SETTINGS_FILE):
@@ -60,10 +64,30 @@ def check(agent: str, target_path: str) -> tuple[bool, str]:
     if agent not in ALLOWED_AGENTS:
         return False, f"unknown agent '{agent}' not in ALLOWED_AGENTS"
 
-    allowed_root = os.path.join(ROOT, "workspace", "artifacts", agent)
     resolved = os.path.abspath(os.path.join(ROOT, target_path))
+
+    allowed_root = os.path.join(ROOT, "workspace", "artifacts", agent)
     if os.path.commonpath([allowed_root, resolved]) == allowed_root:
         return True, "ALLOWED"
+
+    tests_root = os.path.join(ROOT, "src", "__tests__")
+    in_tests = os.path.commonpath([tests_root, resolved]) == tests_root
+
+    if agent in ("test", "self-healing") and in_tests:
+        return True, "ALLOWED"
+
+    if agent == "self-healing":
+        if any(os.path.commonpath([root, resolved]) == root for root in DEV_LIVE_ROOTS):
+            return True, "ALLOWED"
+
+    if agent == "dev":
+        if in_tests:
+            return False, "settings.json rule 'no-write-outside-artifacts': src/__tests__/ belongs to the test agent"
+        if any(os.path.commonpath([root, resolved]) == root for root in DEV_LIVE_ROOTS):
+            return True, "ALLOWED"
+        if resolved in DEV_LIVE_FILES:
+            return True, "ALLOWED"
+
     return False, "settings.json rule 'no-write-outside-artifacts': write outside own agent folder"
 
 
