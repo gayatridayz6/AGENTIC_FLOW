@@ -1,0 +1,210 @@
+{
+  "story_id": "CCP-4",
+  "title": "Basic UI - Simple Product Catalog and Cart Page",
+  "architecture_style": "Client-side React single-page UI with Redux Toolkit store. No backend, no network calls, no authentication.",
+  "stack_note": "arch_instructions.md describes Spring Boot; this run targets the React/Node.js front-end per orchestrator_agent.md and CCP-4 AC3 (no backend APIs). Layer names are adapted: controller -> view (React component), service -> service (pure utility), repository -> state (Redux slice) / data (static catalog), dto -> data (typed product/cart-item shape).",
+  "assumptions": [
+    "A1 (spec open question 3): Cart presentation = a header cart counter plus a cart summary section rendered on the same page. A separate route is not introduced.",
+    "A2 (spec open question 3): The static catalog contains exactly 4 dummy kids' products (within the 3-4 range) with id, title, price in integer cents, and a local/static image path or inline asset.",
+    "A3 (spec open question 4): Adding the same product more than once increments that line's quantity (one line per product), not duplicate lines.",
+    "A4 (spec open question 4): No remove/decrement controls are built; they are not in the acceptance criteria.",
+    "A5 (spec open question 4): The cart is held in the in-memory Redux store only; it is not persisted across page reloads. 'Local cart' is read as client-side state.",
+    "A6 (AC3): No backend API calls, no login or guest-state handling, no out-of-stock validation, no checkout.",
+    "A7: Prices are stored as integer cents and formatted for display only, to avoid floating-point rounding errors in the total."
+  ],
+  "components": [
+    {
+      "name": "App",
+      "layer": "view",
+      "responsibility": "Root layout. Composes Header, ProductList and CartSummary on one page. Wraps the tree with the Redux Provider (in the entry point)."
+    },
+    {
+      "name": "Header",
+      "layer": "view",
+      "responsibility": "Page title and CartIcon. Shows the live cart item-count badge (AC2 counter)."
+    },
+    {
+      "name": "CartIcon",
+      "layer": "view",
+      "responsibility": "Reads total item count via selectCartCount and renders it as text with an accessible label."
+    },
+    {
+      "name": "ProductList",
+      "layer": "view",
+      "responsibility": "Reads the static catalog and renders one ProductCard per product (AC1: 3-4 products)."
+    },
+    {
+      "name": "ProductCard",
+      "layer": "view",
+      "responsibility": "Renders image (with alt text), title, formatted price and an AddToCartButton for one product. All values are rendered as React text nodes (auto-escaped)."
+    },
+    {
+      "name": "AddToCartButton",
+      "layer": "view",
+      "responsibility": "Button that dispatches addItem(product) on click, so the cart updates immediately (AC2)."
+    },
+    {
+      "name": "CartSummary",
+      "layer": "view",
+      "responsibility": "Lists cart lines (title, unit price, quantity, line total), shows the grand total, and shows an empty-cart message when there are no items (AC2)."
+    },
+    {
+      "name": "products (static catalog)",
+      "layer": "data",
+      "responsibility": "Frozen array of 4 dummy kids' products {id, title, priceCents, image}. Single source of truth; no fetch. Items are never built from user input (AC1, AC3)."
+    },
+    {
+      "name": "cartSlice",
+      "layer": "state",
+      "responsibility": "Redux Toolkit slice holding items keyed by product id. Reducer addItem increments quantity if the id exists, otherwise inserts quantity 1. Ignores ids not in the catalog. In-memory only (AC2, AC3)."
+    },
+    {
+      "name": "store",
+      "layer": "state",
+      "responsibility": "configureStore with the cart reducer. No persistence middleware and no auth slice (AC3)."
+    },
+    {
+      "name": "cartSelectors",
+      "layer": "service",
+      "responsibility": "Pure selectors: selectCartItems, selectCartCount, selectCartTotalCents. Totals are computed in integer cents (AC2)."
+    },
+    {
+      "name": "priceFormatter",
+      "layer": "service",
+      "responsibility": "Pure utility formatting integer cents to a currency string for display. It is the only place that converts cents to a decimal string (AC1, AC2)."
+    }
+  ],
+  "endpoints": [
+    {
+      "method": "UI",
+      "path": "view:/ (ProductList > ProductCard)",
+      "kind": "component route (client-side render; not a backend API)",
+      "covers_ac": ["AC 1"],
+      "access_rule": "Public, unauthenticated, read-only static content.",
+      "responses": {
+        "render": "3-4 product cards, each with image, title, price and an Add to Cart button, taken from the static catalog."
+      }
+    },
+    {
+      "method": "UI",
+      "path": "action:cart/addItem (AddToCartButton click)",
+      "kind": "Redux action, dispatched synchronously (not a backend API)",
+      "covers_ac": ["AC 2"],
+      "access_rule": "Public; payload is a catalog product id only.",
+      "responses": {
+        "state_update": "Item added, or its quantity incremented by 1 if already in the cart. The header counter and cart summary update immediately.",
+        "ignored": "An id that is not in the static catalog is ignored and the state is unchanged."
+      }
+    },
+    {
+      "method": "UI",
+      "path": "view:/ (Header > CartIcon)",
+      "kind": "component route (client-side render; not a backend API)",
+      "covers_ac": ["AC 2"],
+      "access_rule": "Public, read-only selector of in-memory state.",
+      "responses": {
+        "render": "Counter showing the total quantity of items in the cart; 0 when empty."
+      }
+    },
+    {
+      "method": "UI",
+      "path": "view:/ (CartSummary)",
+      "kind": "component route (client-side render; not a backend API)",
+      "covers_ac": ["AC 2"],
+      "access_rule": "Public, read-only selectors of in-memory state.",
+      "responses": {
+        "render_with_items": "List of added items (title, quantity, line total) and the total price.",
+        "render_empty": "Empty-cart message and a total of 0.00."
+      }
+    },
+    {
+      "method": "UI",
+      "path": "constraint:no-integrations (whole app)",
+      "kind": "architectural constraint verified by design, not a callable endpoint",
+      "covers_ac": ["AC 3"],
+      "access_rule": "Not applicable: there is no authentication, no guest or user state, and no stock check.",
+      "responses": {
+        "enforced_by": "No fetch/axios/XHR in the code base, no auth slice, no stock field on products, no persistence middleware. Tests can assert that no network call is made and that adding is never blocked by stock."
+      }
+    }
+  ],
+  "ac_coverage": {
+    "AC 1": ["ProductList", "ProductCard", "products (static catalog)", "priceFormatter"],
+    "AC 2": ["AddToCartButton", "cartSlice", "store", "cartSelectors", "CartIcon", "Header", "CartSummary", "priceFormatter"],
+    "AC 3": ["products (static catalog)", "store", "cartSlice"]
+  },
+  "security_controls": [
+    "XSS: every product and cart value is rendered through React JSX text nodes, which are auto-escaped. dangerouslySetInnerHTML, innerHTML, eval and new Function are not used (enforce with an ESLint rule such as react/no-danger).",
+    "Image safety: image sources come only from the static catalog (local assets or fixed relative paths). No user-supplied URLs, and no javascript: or data: URLs are accepted. Every image has an alt attribute.",
+    "No secrets: no API keys, tokens or credentials in source or bundle. There is no configuration that needs secrets. If any configuration is added later it must come from environment variables (REACT_APP_*) and never hold secrets.",
+    "Input validation: the only user input is a button click. The addItem reducer accepts a product id and looks it up in the static catalog, ignoring unknown ids, so the client cannot inject arbitrary price, title or quantity into the cart.",
+    "Price math: prices are integer cents, totals are summed as integers, and formatting to a decimal string happens only at render time. This avoids floating-point drift and NaN. Quantity is a positive integer incremented by 1 only.",
+    "Error handling: no network or storage calls, so there is little to fail. A top-level React error boundary shows a generic message and never renders stack traces or internal details.",
+    "Logging: no console logging of cart contents, and no PII is collected, because there is no login, guest identity or checkout data.",
+    "Data minimisation and storage: the cart is kept in memory only (assumption A5). Nothing is written to localStorage, sessionStorage or cookies, so no data persists in the browser.",
+    "No network surface: no backend, fetch, XHR or WebSocket calls (AC3), so there is no CSRF, SSRF or injection path. Content-Security-Policy default-src 'self' is recommended on the host page.",
+    "Dependency hygiene: pin versions through the lock file, run npm audit in CI, and add only the dependencies needed (react, react-dom, @reduxjs/toolkit, react-redux). Avoid unmaintained packages.",
+    "AuthN/AuthZ: not applicable by AC3. Each UI entry in endpoints states its access rule as public, read-only static content."
+  ],
+  "threats": [
+    {
+      "owasp": "A03 Injection (XSS)",
+      "threat": "Malicious markup or script in a product title or image field is executed in the browser.",
+      "mitigation": "Static, developer-authored catalog only; React auto-escaping; no dangerouslySetInnerHTML; react/no-danger lint rule; recommended CSP."
+    },
+    {
+      "owasp": "A04 Insecure Design",
+      "threat": "A tampered action payload (price, quantity or title) corrupts the cart total.",
+      "mitigation": "Reducer takes only a product id and reads price from the static catalog; quantity increments by 1; unknown ids are ignored; totals are derived by selectors, not stored."
+    },
+    {
+      "owasp": "A04 Insecure Design",
+      "threat": "Floating-point errors or NaN give a wrong total price.",
+      "mitigation": "Integer-cent arithmetic, display-only formatting in priceFormatter, unit tests for totals with multiple quantities."
+    },
+    {
+      "owasp": "A02 Cryptographic Failures / A05 Security Misconfiguration",
+      "threat": "Secrets or tokens are hardcoded in the front-end bundle.",
+      "mitigation": "No secrets are needed; code review and secret scanning check for literals; any future configuration comes from environment variables."
+    },
+    {
+      "owasp": "A06 Vulnerable and Outdated Components",
+      "threat": "A vulnerable npm dependency is shipped in the bundle.",
+      "mitigation": "Lock file, npm audit in CI, minimal dependency list, regular updates."
+    },
+    {
+      "owasp": "A07 Identification and Authentication Failures",
+      "threat": "Authentication or guest-session handling is introduced by accident and becomes a weak point.",
+      "mitigation": "Out of scope by AC3: no auth slice, no session or guest state, no login routes. Reviewed at PR time."
+    },
+    {
+      "owasp": "A08 Software and Data Integrity Failures",
+      "threat": "Remote images or scripts are loaded from untrusted origins.",
+      "mitigation": "Only local static assets; no third-party scripts or CDNs at runtime; CSP default-src 'self'."
+    },
+    {
+      "owasp": "A09 Security Logging and Monitoring Failures / A04",
+      "threat": "Cart contents or errors leak details through console output or the error UI.",
+      "mitigation": "No cart logging; error boundary shows a generic message; no stack traces in the DOM."
+    },
+    {
+      "owasp": "A01 Broken Access Control / A10 SSRF",
+      "threat": "Unintended calls to backend or external URLs expose data or internal services.",
+      "mitigation": "No network calls by design (AC3); tests assert that no fetch/XHR is invoked; no URL is built from user input."
+    }
+  ],
+  "security_review_checklist": [
+    {"check": "1 Injection", "status": "pass", "location": "ProductCard, CartSummary", "fix": "Not applicable (no DB); XSS handled by JSX escaping."},
+    {"check": "2 Input validation", "status": "pass", "location": "cartSlice.addItem", "fix": "Id-only payload validated against the static catalog."},
+    {"check": "3 AuthN/AuthZ", "status": "pass", "location": "endpoints[].access_rule", "fix": "Each entry states its access rule; auth is out of scope by AC3."},
+    {"check": "4 Secrets", "status": "pass", "location": "whole design", "fix": "No secrets present or required."},
+    {"check": "5 Error handling", "status": "pass", "location": "App error boundary", "fix": "Generic message, no internals."},
+    {"check": "6 Logging", "status": "pass", "location": "whole design", "fix": "No logging of cart data or PII."}
+  ],
+  "open_questions_carried": [
+    "Cart presentation (counter vs. summary vs. separate view): design uses both a counter and an on-page summary (A1). Confirm.",
+    "Exact product count and image/price content: 4 dummy products assumed (A2). Confirm.",
+    "Duplicate adds, removal and persistence: quantity increment, no removal, in-memory only (A3-A5). Confirm.",
+    "Priority and issue type/epic link ambiguity from the spec do not affect the design."
+  ]
+}

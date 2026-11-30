@@ -1,0 +1,19 @@
+{
+  "story_id": "CCP-4",
+  "title": "Basic UI - Simple Product Catalog and Cart Page",
+  "epic": "Shopping Cart & Checkout",
+  "priority": "Medium",
+  "acceptance_criteria": [
+    "Product Catalog Page (UI Only): Display a static list of 3–4 dummy kids' products with an image, title, price, and an \"Add to Cart\" button.",
+    "Cart Action & UI: Clicking \"Add to Cart\" instantly adds the item to a simple local cart view or counter. A basic cart summary section (or separate small view) lists the added items and shows the total price.",
+    "No Complex Integrations: No backend APIs, no login/guest state handling, and no out-of-stock validation required for this basic version."
+  ],
+  "source_url": "https://epam-team-piqzdqdk.atlassian.net/browse/CCP-4",
+  "open_questions": [
+    "Priority is ambiguous: the Jira priority field is 'Medium' but the description states 'Low / Medium'. 'Medium' (Jira field) was used; please confirm.",
+    "Jira returned issue_type 'Epic' for CCP-4 while the description says 'Issue Type: Story'; no parent field was returned, so the epic name ('Shopping Cart & Checkout') was taken from the description text. Please confirm the issue type and epic link.",
+    "Acceptance criteria are not in Given/When/Then form and are not quantified: 'cart view or counter' and 'separate small view' leave the cart presentation open; the exact number of products (3–4) and the product images/prices are unspecified.",
+    "Cart behaviour is unspecified for: adding the same product more than once (quantity vs. duplicate lines), removing items, and cart persistence across page reloads ('local cart' is not defined).",
+    "Learned pattern from state/memory.json: CCP-4 was previously run through the pipeline (14 tests passed; react-scripts build blocked by broken node_modules). Confirm whether this is a re-run or a new iteration of the same story."
+  ]
+}
