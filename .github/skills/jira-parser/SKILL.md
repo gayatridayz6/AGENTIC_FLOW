@@ -24,4 +24,4 @@ Convert a Jira issue into `workspace/artifacts/requirement/spec.json`.
 
 ## Output
 - `workspace/artifacts/requirement/requirement.txt` (raw requirement)
-- `workspace/artifacts/requirement/spec.json` (see `req_instructions.md` for schema)
+- `workspace/artifacts/requirement/spec.json` (see `requirement_extractor_instructions.md` for schema)
