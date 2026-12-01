@@ -1,0 +1,19 @@
+{
+  "title": "feat(CCP-4): Basic UI - Simple Product Catalog and Cart Page",
+  "branch": "feature/CCP-4-basic-ui-simple-product-catalog-and-cart-page-r3",
+  "status": "awaiting_approval",
+  "review_summary": [
+    "Changed components: App, ProductList, ProductCard, AddToCartButton, CartSummary, CartCounter (UI); cartSlice, store, priceUtils (state/util); productsData (static catalog); ProductDto and CartItemDto shapes.",
+    "Acceptance criteria covered: AC-1 (static catalog of 3-4 kids' products with image, title, price, Add to Cart), AC-2 (add to cart updates counter, cart summary list and total), AC-3 (no backend, no login/guest handling, no out-of-stock validation).",
+    "Coverage: line 100%, statement 98.11%, branch 96.66%, function 96.15% (threshold 70%, met). 26 of 26 tests passed across 3 suites.",
+    "Retries used: 0 of 3 (self-healing passed on attempt 1).",
+    "Open question (spec): Priority is ambiguous - description says 'Low / Medium' while the Jira priority field is 'Medium'; the field value was used.",
+    "Open question (spec): Jira issue_type is returned as 'Epic' while the description says 'Issue Type: Story'; no parent field was returned, so the epic name was taken from the description text."
+  ],
+  "risks": [
+    "CRA 'npm run build' could not be verified because node_modules is broken (ajv-keywords missing); babel compile and jest pass, so production bundling remains unconfirmed.",
+    "Quantity is silently capped at 99 per item (MAX_QUANTITY); further adds are ignored without any user message. Consistent with AC-3 but an undocumented limit.",
+    "selectCartTotal is exported from cartSlice but unused; dead export to review or remove."
+  ],
+  "coverage_pct": 100
+}

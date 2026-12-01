@@ -1,0 +1,16 @@
+{
+  "status": "passed",
+  "attempts": 1,
+  "max_retries": 3,
+  "line_coverage_pct": 100,
+  "function_coverage_pct": 96.15,
+  "branch_coverage_pct": 96.66,
+  "statement_coverage_pct": 98.11,
+  "tests_total": 26,
+  "tests_passed": 26,
+  "tests_failed": 0,
+  "suites_total": 3,
+  "threshold": 70,
+  "threshold_met": true,
+  "updated_at": "2026-12-01T05:14:15.281110+00:00"
+}
