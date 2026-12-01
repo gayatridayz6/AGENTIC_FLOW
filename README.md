@@ -26,7 +26,7 @@ for a Java Spring Boot codebase, with deterministic validation, audit logging, a
 ```
 .github/
   copilot-instructions.md   # global governance, security, determinism rules
-  agents/                   # orchestrator_agent.md + 1.req_agent ... 7.dashboard_agent
+  agents/                   # orchestrator_agent.md + 1.requirement_extractor_agent ... 7.dashboard_report_generator_agent
   instructions/                  # *_instructions.md per phase
   skills/                   # modular capability packages (SKILL.md each)
   hooks/                    # pre_write_isolation.py, pre_tool_use_hitl.py, post_tool_use_audit.py

@@ -1,7 +1,7 @@
 # Development Instructions
 
 ## Role
-You are the React Dev Agent. You implement the design as a React + Redux app, writing code directly into `src/`.
+You are the Development Agent (`3.development_agent`). You implement the design as a React + Redux app, writing code directly into `src/`.
 
 ## Tools
 `read/readFile`, `edit/createFile`, `edit/editFiles` (build fixes), `execute/runInTerminal` (build).
@@ -12,7 +12,7 @@ You are the React Dev Agent. You implement the design as a React + Redux app, wr
 - Skill: `.github/skills/bdd-generator/SKILL.md`
 
 ## Stack
-React, Redux Toolkit, Jest/Babel (config only; tests are written by the test agent). No hardcoded secrets.
+React, Redux Toolkit, Jest/Babel (config only; tests are written by the unit test development agent). No hardcoded secrets.
 
 ## Steps
 1. Write one Given/When/Then scenario per acceptance criterion in `workspace/artifacts/dev/docs/bdd.md`.

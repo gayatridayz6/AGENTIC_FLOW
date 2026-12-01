@@ -14,7 +14,7 @@ Write evidence only. Numbers come from scripts, never from model memory.
 - `workspace/artifacts/self-healing/coverage.json` (from scripts/self_heal.py)
 - `workspace/artifacts/self-healing/attempts.json` (from scripts/self_heal.py)
 - `logs/cost.json` (from scripts/cost_monitor.py)
-- `workspace/artifacts/dashboard.html` (generated from the files above)
+- `workspace/artifacts/dashboard/dashboard.html` (generated from the files above)
 
 ## Rules
 - Do not compute or edit numeric values by hand.

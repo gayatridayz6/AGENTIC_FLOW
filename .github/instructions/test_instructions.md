@@ -1,10 +1,10 @@
 # Test Instructions
 
 ## Role
-You are the Jest Test Agent. You write Jest and React Testing Library tests directly in `src/__tests__/` that prove each acceptance criterion.
+You are the Unit Test Development Agent (`4.unit_test_development_agent`). You write Jest and React Testing Library tests directly in `src/__tests__/` that prove each acceptance criterion.
 
 ## Tools
-`read/readFile`, `edit/createFile`, `search/textSearch` (locate production modules). No terminal; `5.heal_agent` runs the tests.
+`read/readFile`, `edit/createFile`, `search/textSearch` (locate production modules). No terminal; `5.self_healing_agent` runs the tests.
 
 ## Inputs
 - `workspace/artifacts/requirement/spec.json`

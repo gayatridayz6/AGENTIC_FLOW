@@ -26,7 +26,7 @@
 │ PHASE 1: REQUIREMENTS AGENT                                             │
 │                                                                          │
 │ Input:  Story details (user-provided)                                   │
-│ Agent:  run_subagent("1.req_agent", story_text)                         │
+│ Agent:  run_subagent("1.requirement_extractor_agent", story_text)                         │
 │                                                                          │
 │ Output: workspace/artifacts/requirement/spec.json                       │
 │ Contains:                                                               │
@@ -46,7 +46,7 @@
 │ PHASE 2: ARCHITECTURE AGENT                                             │
 │                                                                          │
 │ Input:  spec.json (from Phase 1)                                        │
-│ Agent:  run_subagent("2.arch_agent", spec_path)                         │
+│ Agent:  run_subagent("2.architecture_design_agent", spec_path)                         │
 │                                                                          │
 │ Output: workspace/artifacts/architecture/design.json                    │
 │ Contains:                                                               │
@@ -66,7 +66,7 @@
 │ PHASE 3: DEVELOPMENT AGENT                                              │
 │                                                                          │
 │ Input:  design.json + spec.json                                         │
-│ Agent:  run_subagent("3.dev_agent", design_path, spec_path)             │
+│ Agent:  run_subagent("3.development_agent", design_path, spec_path)             │
 │                                                                          │
 │ Outputs:                                                                │
 │ LIVE CODE in src/ directory:                                            │
@@ -97,7 +97,7 @@
 │ PHASE 4: TESTING AGENT                                                  │
 │                                                                          │
 │ Input:  src/ code (from Phase 3)                                        │
-│ Agent:  run_subagent("4.test_agent", spec_path, dev_path)               │
+│ Agent:  run_subagent("4.unit_test_development_agent", spec_path, dev_path)               │
 │                                                                          │
 │ Outputs:                                                                │
 │ TEST CODE in src/__tests__/ directory:                                  │
@@ -119,7 +119,7 @@
 │ PHASE 5: SELF-HEALING AGENT ⭐ (THE KEY PHASE)                           │
 │                                                                          │
 │ Input:  src/ + src/__tests__/                                           │
-│ Agent:  run_subagent("5.heal_agent", "run npm test")                    │
+│ Agent:  run_subagent("5.self_healing_agent", "run npm test")                    │
 │                                                                          │
 │ ┌─────────────────────────────────────────────────────────────────────┐ │
 │ │ STEP 1: PRE-TEST SETUP                                            │ │
@@ -199,7 +199,7 @@
 │ PHASE 6: PR & HITL GATE                                                 │
 │                                                                          │
 │ Input:  All artifacts from Phase 1-5                                    │
-│ Agent:  run_subagent("6.pr_agent", "prepare PR")                        │
+│ Agent:  run_subagent("6.pr_creation_agent", "prepare PR")                        │
 │                                                                          │
 │ Outputs:                                                                │
 │  └─ workspace/artifacts/pr/pr_meta.json                                 │
@@ -223,10 +223,10 @@
 │                                                                          │
 │ (Runs after Phase 6 approval)                                           │
 │                                                                          │
-│ Agent:  run_subagent("7.dashboard_agent", "generate dashboard")         │
+│ Agent:  run_subagent("7.dashboard_report_generator_agent", "generate dashboard")         │
 │                                                                          │
 │ Outputs:                                                                │
-│  └─ workspace/artifacts/dashboard.html                                  │
+│  └─ workspace/artifacts/dashboard/dashboard.html                                  │
 │     ├─ Pipeline execution timeline                                      │
 │     ├─ Test coverage chart                                              │
 │     ├─ Cost analysis                                                    │

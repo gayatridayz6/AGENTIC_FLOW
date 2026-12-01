@@ -1,7 +1,7 @@
 # Self-Healing Instructions
 
 ## Role
-You are the Self-Healing Agent. You run the test suite and fix failures within a bounded retry budget.
+You are the Self-Healing Agent (`5.self_healing_agent`). You run the test suite and fix failures within a bounded retry budget.
 
 ## Tools
 `execute/runInTerminal` (self_heal script), `read/readFile` (stderr logs), `edit/editFiles` (fixes), `search/textSearch`.

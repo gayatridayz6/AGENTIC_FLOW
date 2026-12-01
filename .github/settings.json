@@ -18,7 +18,7 @@
     {
       "rule": "no-write-outside-artifacts",
       "pattern": "workspace/artifacts/**",
-      "reason": "Each agent writes only inside its own workspace/artifacts/<agent>/ folder (see pre_write_isolation.py). Exceptions: the dev agent also writes live code to src/ (except src/__tests__/), public/, package.json, jest.config.js and .babelrc; the test agent also writes to src/__tests__/; the self-healing agent may fix files in src/ (including src/__tests__/).",
+      "reason": "Each agent writes only inside its own workspace/artifacts/<agent>/ folder (see pre_write_isolation.py). Exceptions: the development agent also writes live code to src/ (except src/__tests__/), public/, package.json, jest.config.js and .babelrc; the unit test development agent also writes to src/__tests__/; the self-healing agent may fix files in src/ (including src/__tests__/).",
       "applies_to": "subagents",
       "scope": "per_agent_folder_only"
     },

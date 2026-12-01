@@ -12,7 +12,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SETTINGS_FILE = os.path.join(ROOT, ".github", "settings.json")
 ALLOWED_AGENTS = {"requirement", "architecture", "dev", "test", "self-healing", "pr", "dashboard"}
 
-# The dev agent writes live React code straight into src/ and the root build config.
+# The development agent (3.development_agent) writes live React code straight into src/ and the root build config.
 DEV_LIVE_ROOTS = [os.path.join(ROOT, "src"), os.path.join(ROOT, "public")]
 DEV_LIVE_FILES = {os.path.join(ROOT, f) for f in ("package.json", "jest.config.js", ".babelrc")}
 
@@ -82,7 +82,7 @@ def check(agent: str, target_path: str) -> tuple[bool, str]:
 
     if agent == "dev":
         if in_tests:
-            return False, "settings.json rule 'no-write-outside-artifacts': src/__tests__/ belongs to the test agent"
+            return False, "settings.json rule 'no-write-outside-artifacts': src/__tests__/ belongs to the unit test development agent"
         if any(os.path.commonpath([root, resolved]) == root for root in DEV_LIVE_ROOTS):
             return True, "ALLOWED"
         if resolved in DEV_LIVE_FILES:
