@@ -1,0 +1,16 @@
+{
+  "story_id": "CCP-4",
+  "title": "Basic UI - Simple Product Catalog and Cart Page",
+  "epic": "Shopping Cart & Checkout",
+  "priority": "Medium",
+  "acceptance_criteria": [
+    "Product Catalog Page (UI Only): Display a static list of 3–4 dummy kids' products with an image, title, price, and an \"Add to Cart\" button.",
+    "Cart Action & UI: Clicking \"Add to Cart\" instantly adds the item to a simple local cart view or counter. A basic cart summary section (or separate small view) lists the added items and shows the total price.",
+    "No Complex Integrations: No backend APIs, no login/guest state handling, and no out-of-stock validation required for this basic version."
+  ],
+  "source_url": "https://epam-team-piqzdqdk.atlassian.net/browse/CCP-4",
+  "open_questions": [
+    "Priority is ambiguous: description states 'Low / Medium' while the Jira priority field is 'Medium'; the field value was used.",
+    "Jira issue_type is returned as 'Epic' while the description says 'Issue Type: Story'; no parent field was returned, so the epic name was taken from the description text."
+  ]
+}

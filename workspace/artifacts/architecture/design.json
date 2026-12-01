@@ -1,0 +1,82 @@
+{
+  "story_id": "CCP-4",
+  "stack_note": "UI-only React + Redux Toolkit + Jest front-end under src/. No backend. Layer mapping to validator schema: component->controller, store/util->service, static data->repository, product/cart-item shape->dto.",
+  "components": [
+    {"name": "App", "layer": "controller", "responsibility": "Root React component (src/App.jsx). Composes Header, ProductList and CartSummary. Mapped to layer 'controller' (UI component)."},
+    {"name": "ProductList", "layer": "controller", "responsibility": "Renders the static catalog of 3-4 products by mapping over products data into ProductCard items (src/components/ProductList.jsx). Mapped to layer 'controller' (UI component). Covers AC1."},
+    {"name": "ProductCard", "layer": "controller", "responsibility": "Presentational card showing local image, title, formatted price and an 'Add to Cart' button (src/components/ProductCard.jsx). Text rendered as escaped JSX text only. Mapped to layer 'controller' (UI component). Covers AC1."},
+    {"name": "AddToCartButton", "layer": "controller", "responsibility": "Button that dispatches addItem(product) to the store on click (src/components/AddToCartButton.jsx). Mapped to layer 'controller' (UI component). Covers AC2."},
+    {"name": "CartSummary", "layer": "controller", "responsibility": "Lists cart items with quantity and line price and shows the total price (src/components/CartSummary.jsx). Mapped to layer 'controller' (UI component). Covers AC2."},
+    {"name": "CartCounter", "layer": "controller", "responsibility": "Header badge showing total item count from the cart selector (src/components/CartCounter.jsx). Mapped to layer 'controller' (UI component). Covers AC2."},
+    {"name": "cartSlice", "layer": "service", "responsibility": "Redux Toolkit slice (src/store/cartSlice.js) holding in-memory cart state with addItem reducer and selectors selectCartItems, selectCartCount, selectCartTotal. Client-side only, no persistence or network. Mapped to layer 'service' (store). Covers AC2 and AC3."},
+    {"name": "store", "layer": "service", "responsibility": "configureStore setup (src/store/index.js) registering cartSlice only; no auth/session slice and no API middleware. Mapped to layer 'service' (store). Covers AC3."},
+    {"name": "priceUtils", "layer": "service", "responsibility": "Pure helpers (src/utils/priceUtils.js) validating price and quantity as finite non-negative numbers, integer-cent arithmetic for totals, and currency formatting. Mapped to layer 'service' (util). Covers AC2."},
+    {"name": "productsData", "layer": "repository", "responsibility": "Static in-source frozen array of 3-4 dummy kids' products (src/data/products.js) referencing local image assets. Replaces a data repository; no fetch/XHR calls. Mapped to layer 'repository' (static data). Covers AC1 and AC3."},
+    {"name": "ProductDto", "layer": "dto", "responsibility": "Product shape {id: string, title: string, price: number, image: string (local relative path)}; validated by priceUtils before use. Mapped to layer 'dto' (product shape)."},
+    {"name": "CartItemDto", "layer": "dto", "responsibility": "Cart item shape {id: string, title: string, price: number, quantity: positive integer}; derived from ProductDto in cartSlice. Mapped to layer 'dto' (cart-item shape)."}
+  ],
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/",
+      "kind": "ui-route",
+      "covers_ac": [1],
+      "responses": {
+        "render": "Catalog page displays 3-4 static kids' products, each with image, title, price and an 'Add to Cart' button",
+        "image_error": "Broken local image falls back to alt text; page still renders"
+      }
+    },
+    {
+      "method": "ACTION",
+      "path": "ui:add-to-cart",
+      "kind": "ui-action",
+      "covers_ac": [2],
+      "responses": {
+        "success": "Clicking 'Add to Cart' dispatches addItem; item is added instantly (quantity incremented if already present) and the counter updates",
+        "invalid_product": "Product with invalid price/id is ignored by reducer; state unchanged and no error details exposed"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/#cart",
+      "kind": "ui-route",
+      "covers_ac": [2],
+      "responses": {
+        "render": "Cart summary section lists added items with quantity and line price and shows the total price",
+        "empty": "Shows an empty-cart message with total 0.00"
+      }
+    },
+    {
+      "method": "ACTION",
+      "path": "ui:no-integrations",
+      "kind": "ui-constraint",
+      "covers_ac": [3],
+      "responses": {
+        "constraint": "No backend API calls, no login/guest state handling and no out-of-stock validation; all data is static and cart state is local in-memory"
+      }
+    }
+  ],
+  "security_controls": [
+    "XSS-safe rendering: all product and cart text rendered through React JSX escaping; dangerouslySetInnerHTML, innerHTML, eval and new Function are prohibited",
+    "Local images only: product image paths are relative bundled assets (no external or user-supplied URLs, no javascript:/data: URIs), reducing remote-content and tracking risk",
+    "No secrets: no API keys, tokens or credentials in source; no environment-dependent config needed since no backend is called",
+    "Price and quantity validation: priceUtils rejects non-finite, negative or non-numeric price/quantity; totals computed with integer cents to avoid floating-point errors",
+    "Input surface minimised: no free-text inputs or forms; the only user action is a button click carrying a product id from static data",
+    "Reducer only accepts products whose id exists in the static catalog, preventing state tampering via crafted payloads",
+    "No network layer: no fetch/axios/XHR, no cookies, no localStorage of sensitive data, no login or guest state",
+    "Error handling: React error boundary or safe fallbacks show generic messages; no stack traces or internal details rendered to the user",
+    "Logging: no console logging of PII or secrets; synthetic dummy product data only",
+    "Dependency hygiene: pinned dependencies in package.json and npm audit run in CI to address vulnerable components",
+    "Access rule: public, anonymous, read-only catalog; there is no authN/authZ by design per AC3"
+  ],
+  "threats": [
+    {"threat": "A03 Injection / XSS via product title or cart rendering", "mitigation": "JSX auto-escaping, no dangerouslySetInnerHTML, static trusted catalog data, no user-supplied text"},
+    {"threat": "A04 Insecure design: tampered cart state or price manipulation through crafted dispatch payloads", "mitigation": "Reducer looks up product by id in the static catalog and uses the catalog price; priceUtils validates price and quantity; totals use integer cents"},
+    {"threat": "A05 Security misconfiguration: external or unsafe image sources", "mitigation": "Only local bundled image paths; no remote URLs; recommend a restrictive Content-Security-Policy (default-src 'self'; img-src 'self') on the hosting page"},
+    {"threat": "A06 Vulnerable and outdated components in npm dependencies", "mitigation": "Pin versions, run npm audit, keep React/Redux Toolkit/Jest at supported releases"},
+    {"threat": "A02/A07 Sensitive data exposure and auth failures (hardcoded secrets, session handling)", "mitigation": "No secrets, no auth or session state, no persistence of personal data; only synthetic data used"},
+    {"threat": "A09 Information disclosure through errors and logs", "mitigation": "Generic fallback UI, no stack traces rendered, no sensitive console logging"},
+    {"threat": "A10 SSRF / insecure API usage", "mitigation": "Not applicable by design: no backend or network calls exist; a Jest test asserts no fetch/XHR usage"},
+    {"threat": "Denial of service via runaway quantity or large numbers in cart", "mitigation": "Quantity validated as positive integer with a sane maximum cap per item; totals guarded against non-finite values"}
+  ]
+}

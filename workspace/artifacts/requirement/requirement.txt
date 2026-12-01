@@ -1,0 +1,19 @@
+**Issue Type:** Story
+**Epic:** Shopping Cart & Checkout
+**Priority:** Low / Medium
+
+### **User Story**
+
+As a user, I want a basic web page with a product catalog and a cart view, so that I can see items and click a button to add them to a simple cart interface.
+
+----
+
+### **Acceptance Criteria**
+
+1. **Product Catalog Page (UI Only):**
+  - Display a static list of 3–4 dummy kids' products with an image, title, price, and an **"Add to Cart"** button.
+1. **Cart Action & UI:**
+  - Clicking **"Add to Cart"** instantly adds the item to a simple local cart view or counter.
+  - A basic cart summary section (or separate small view) lists the added items and shows the total price.
+1. **No Complex Integrations:**
+  - No backend APIs, no login/guest state handling, and no out-of-stock validation required for this basic version.
