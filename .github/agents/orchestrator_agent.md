@@ -55,14 +55,14 @@ You do not write production code, tests, or designs yourself. Your job is **coor
 ## 3. Full Phase Map (agent ↔ instructions ↔ skill ↔ hook ↔ artifact)
 | Phase | Subagent (`agent/runSubagent` name) | Instructions | Skill | Hook enforced | Artifact | Live Output |
 |---|---|---|---|---|---|---|
-| 0 Init | *(you)* | `.github/instructions/coordinator_instructions.md` | `hitl-audit-writer` | `post_tool_use_audit.py` | `state/run.json`, `state/summary.md` | - |
-| 1 Requirements | `1.requirement_extractor_agent` | `.github/instructions/req_instructions.md` | `jira-parser` | `pre_write_isolation.py` | `workspace/artifacts/requirement/spec.json` | - |
-| 2 Architecture | `2.architecture_design_agent` | `.github/instructions/arch_instructions.md` | `security-compliance-review` | `pre_write_isolation.py` | `workspace/artifacts/architecture/design.json` | - |
-| 3 Development | `3.development_agent` | `.github/instructions/dev_instructions.md` | `bdd-generator` | `pre_write_isolation.py` | `workspace/artifacts/dev/` | **`src/` (React/Node.js files)** |
-| 4 Testing | `4.unit_test_development_agent` | `.github/instructions/test_instructions.md` | `test-planning-strategist` | `pre_write_isolation.py` | `workspace/artifacts/test/` | **`src/__tests__/` (Jest tests)** |
-| 5 Self-Healing | `5.self_healing_agent` | `.github/instructions/heal_instructions.md` | `execution-evidence-writer` | `pre_write_isolation.py` | `workspace/artifacts/self-healing/coverage.json` | **`npm test` execution** |
-| 6 PR & HITL | `6.pr_creation_agent` | `.github/instructions/pr_instructions.md` | `pr-review-prep` | `pre_tool_use_hitl.py` | `workspace/artifacts/pr/pr_meta.json` | - |
-| 7 Observability | `7.dashboard_report_generator_agent` | `.github/instructions/dashboard_instructions.md` | `execution-evidence-writer` | `post_tool_use_audit.py` | `workspace/artifacts/dashboard/dashboard.html` | - |
+| 0 Init | *(you)* | `.github/instructions/orchestrator_instructions.md` | `hitl-audit-writer` | `post_tool_use_audit.py` | `state/run.json`, `state/summary.md` | - |
+| 1 Requirements | `1.requirement_extractor_agent` | `.github/instructions/requirement_extractor_instructions.md` | `jira-parser` | `pre_write_isolation.py` | `workspace/artifacts/requirement/spec.json` | - |
+| 2 Architecture | `2.architecture_design_agent` | `.github/instructions/architecture_design_instructions.md` | `security-compliance-review` | `pre_write_isolation.py` | `workspace/artifacts/architecture/design.json` | - |
+| 3 Development | `3.development_agent` | `.github/instructions/development_instructions.md` | `bdd-generator` | `pre_write_isolation.py` | `workspace/artifacts/dev/` | **`src/` (React/Node.js files)** |
+| 4 Testing | `4.unit_test_development_agent` | `.github/instructions/unit_test_development_instructions.md` | `test-planning-strategist` | `pre_write_isolation.py` | `workspace/artifacts/test/` | **`src/__tests__/` (Jest tests)** |
+| 5 Self-Healing | `5.self_healing_agent` | `.github/instructions/self_healing_instructions.md` | `execution-evidence-writer` | `pre_write_isolation.py` | `workspace/artifacts/self-healing/coverage.json` | **`npm test` execution** |
+| 6 PR & HITL | `6.pr_creation_agent` | `.github/instructions/pr_creation_instructions.md` | `pr-review-prep` | `pre_tool_use_hitl.py` | `workspace/artifacts/pr/pr_meta.json` | - |
+| 7 Observability | `7.dashboard_report_generator_agent` | `.github/instructions/dashboard_report_generator_instructions.md` | `execution-evidence-writer` | `post_tool_use_audit.py` | `workspace/artifacts/dashboard/dashboard.html` | - |
 
 ## 4. Hooks You Must Invoke Directly (exact commands)
 - **Isolation check** (run before trusting any subagent write, or ask the subagent to self-report its target):
