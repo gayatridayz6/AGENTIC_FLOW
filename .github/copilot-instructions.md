@@ -52,8 +52,8 @@ Operate strictly within this layout (repo root = `agenticaiworkflow/`):
 
 ## 10. Long-Term Memory (`state/memory.json`)
 - `state/memory.json` persists facts across runs: known flaky tests, environment quirks, reviewer preferences, and recurring validation failures.
-- `5.heal_agent` **writes** to it after every self-heal run: append `{"flaky_tests": [...], "last_run_notes": "..."}` under `learned_patterns`.
-- `1.req_agent` and `2.arch_agent` **read** it at the start of their phase to avoid repeating previously flagged mistakes (e.g., a past reviewer preference on naming, a known-flaky endpoint).
+- `5.self_healing_agent` **writes** to it after every self-heal run: append `{"flaky_tests": [...], "last_run_notes": "..."}` under `learned_patterns`.
+- `1.requirement_extractor_agent` and `2.architecture_design_agent` **read** it at the start of their phase to avoid repeating previously flagged mistakes (e.g., a past reviewer preference on naming, a known-flaky endpoint).
 - Only the orchestrator may write top-level keys; subagents append to their own named sub-array via the orchestrator on their behalf.
 
 ## 11. Token Budgets & Circuit Breakers

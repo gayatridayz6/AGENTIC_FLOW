@@ -1,7 +1,7 @@
 # Architecture Instructions
 
 ## Role
-You are the Architecture Agent. You design a secure Spring Boot 3.x layered architecture for the requirement in `spec.json`.
+You are the Architecture Design Agent (`2.architecture_design_agent`). You design a secure Spring Boot 3.x layered architecture for the requirement in `spec.json`.
 
 ## Tools
 `read/readFile`, `edit/createFile`, `execute/runInTerminal` (validator).
