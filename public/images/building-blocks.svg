@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" role="img" aria-label="Building blocks">
+  <rect width="200" height="200" rx="16" fill="#cfe8ff"/>
+  <rect x="40" y="110" width="50" height="50" fill="#e53935"/>
+  <rect x="95" y="110" width="50" height="50" fill="#43a047"/>
+  <rect x="65" y="60" width="50" height="50" fill="#fdd835"/>
+</svg>
