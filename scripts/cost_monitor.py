@@ -1,6 +1,7 @@
 """Token cost calculator. Writes logs/cost.json.
 
-Usage: python scripts/cost_monitor.py <input_tokens> <output_tokens> [model]
+Usage: python scripts/cost_monitor.py <input_tokens> <output_tokens> [model] [agent]
+agent is the subagent name, e.g. 1.requirement_extractor_agent or 7.dashboard_report_generator_agent.
 Rates are USD per 1M tokens; update RATES to match your contracted pricing.
 """
 import json
@@ -26,6 +27,7 @@ def cost_usd(input_tokens: int, output_tokens: int, model: str) -> float:
 if __name__ == "__main__":
     in_tok, out_tok = int(sys.argv[1]), int(sys.argv[2])
     model = sys.argv[3] if len(sys.argv) > 3 else "default"
+    agent = sys.argv[4] if len(sys.argv) > 4 else "unattributed"
     os.makedirs(os.path.dirname(COST_FILE), exist_ok=True)
 
     data = {"entries": [], "total_usd": 0.0}
@@ -35,6 +37,7 @@ if __name__ == "__main__":
 
     entry = {
         "ts": datetime.now(timezone.utc).isoformat(),
+        "agent": agent,
         "model": model,
         "input_tokens": in_tok,
         "output_tokens": out_tok,

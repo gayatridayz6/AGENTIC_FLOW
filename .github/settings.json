@@ -18,7 +18,7 @@
     {
       "rule": "no-write-outside-artifacts",
       "pattern": "workspace/artifacts/**",
-      "reason": "Each agent writes only inside its own workspace/artifacts/<agent>/ folder (see pre_write_isolation.py).",
+      "reason": "Each agent writes only inside its own workspace/artifacts/<agent>/ folder (see pre_write_isolation.py). Exceptions: the development agent also writes live code to src/ (except src/__tests__/), public/, package.json, jest.config.js and .babelrc; the unit test development agent also writes to src/__tests__/; the self-healing agent may fix files in src/ (including src/__tests__/).",
       "applies_to": "subagents",
       "scope": "per_agent_folder_only"
     },
@@ -31,9 +31,9 @@
     }
   ],
   "allow": [
-    { "rule": "read-config-with-var-refs", "pattern": ".github/config/mcp.json" },
+    { "rule": "read-config-with-var-refs", "pattern": ".mcp.json" },
     { "rule": "read-own-artifacts", "pattern": "workspace/artifacts/<self>/**" },
-    { "rule": "read-shared-instructions", "pattern": ".github/prompts/**, .github/skills/**, .github/copilot-instructions.md" }
+    { "rule": "read-shared-instructions", "pattern": ".github/instructions/**, .github/skills/**, .github/copilot-instructions.md" }
   ],
   "default_policy": "deny-all-then-allow-listed"
 }

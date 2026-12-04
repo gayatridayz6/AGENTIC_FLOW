@@ -1,9 +1,8 @@
-"""Self-healing test runner: one `mvn clean test` attempt per call, max 3 retries.
+"""Self-healing test runner: one `npm test` (Jest) attempt per call, max 3 retries.
 
 Exit codes: 0 = tests passed, 1 = failed (retry allowed), 2 = escalated (retries exhausted).
 Writes workspace/artifacts/self-healing/coverage.json and attempts.json.
 """
-import csv
 import json
 import os
 import subprocess
@@ -11,32 +10,50 @@ import sys
 from datetime import datetime, timezone
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-PROJECT_DIR = os.path.join(ROOT, "workspace", "artifacts", "dev")
 HEAL_DIR = os.path.join(ROOT, "workspace", "artifacts", "self-healing")
 ATTEMPTS_FILE = os.path.join(HEAL_DIR, "attempts.json")
 COVERAGE_FILE = os.path.join(HEAL_DIR, "coverage.json")
-JACOCO_CSV = os.path.join(PROJECT_DIR, "target", "site", "jacoco", "jacoco.csv")
+COVERAGE_SUMMARY = os.path.join(ROOT, "coverage", "coverage-summary.json")
+JEST_RESULTS = os.path.join(HEAL_DIR, "jest_results.json")
 MAX_RETRIES = 3
+THRESHOLD = 70
+
+
+def load_json(path: str):
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
 
 
 def load_attempts() -> dict:
-    if os.path.exists(ATTEMPTS_FILE):
-        with open(ATTEMPTS_FILE, encoding="utf-8") as f:
-            return json.load(f)
-    return {"attempts": 0, "history": []}
+    return load_json(ATTEMPTS_FILE) or {"attempts": 0, "history": []}
 
 
-def line_coverage() -> dict:
-    if not os.path.exists(JACOCO_CSV):
-        return {"line_covered": 0, "line_missed": 0, "line_coverage_pct": 0.0}
-    covered = missed = 0
-    with open(JACOCO_CSV, encoding="utf-8") as f:
-        for row in csv.DictReader(f):
-            covered += int(row["LINE_COVERED"])
-            missed += int(row["LINE_MISSED"])
-    total = covered + missed
-    pct = round(100.0 * covered / total, 2) if total else 0.0
-    return {"line_covered": covered, "line_missed": missed, "line_coverage_pct": pct}
+def coverage_metrics() -> dict:
+    summary = load_json(COVERAGE_SUMMARY)
+    if not summary:
+        return {"line_coverage_pct": 0.0, "function_coverage_pct": 0.0,
+                "branch_coverage_pct": 0.0, "statement_coverage_pct": 0.0}
+    t = summary["total"]
+    return {
+        "line_coverage_pct": t["lines"]["pct"],
+        "function_coverage_pct": t["functions"]["pct"],
+        "branch_coverage_pct": t["branches"]["pct"],
+        "statement_coverage_pct": t["statements"]["pct"],
+    }
+
+
+def test_counts() -> dict:
+    res = load_json(JEST_RESULTS)
+    if not res:
+        return {}
+    return {
+        "tests_total": res.get("numTotalTests"),
+        "tests_passed": res.get("numPassedTests"),
+        "tests_failed": res.get("numFailedTests"),
+        "suites_total": res.get("numTotalTestSuites"),
+    }
 
 
 def main() -> int:
@@ -49,8 +66,9 @@ def main() -> int:
     state["attempts"] += 1
     attempt = state["attempts"]
     result = subprocess.run(
-        ["mvn", "clean", "test"], cwd=PROJECT_DIR,
-        capture_output=True, text=True, shell=True,
+        ["npx", "jest", "--coverage", "--coverageReporters=json-summary",
+         "--coverageReporters=text", "--json", f"--outputFile={JEST_RESULTS}"],
+        cwd=ROOT, capture_output=True, text=True, shell=True,
     )
     passed = result.returncode == 0
     stderr_tail = "\n".join((result.stderr or result.stdout).splitlines()[-60:])
@@ -73,11 +91,15 @@ def main() -> int:
         with open(os.path.join(HEAL_DIR, f"stderr_attempt_{attempt}.log"), "w", encoding="utf-8") as f:
             f.write(stderr_tail)
 
+    metrics = coverage_metrics()
     coverage = {
         "status": status,
         "attempts": attempt,
         "max_retries": MAX_RETRIES,
-        **line_coverage(),
+        **metrics,
+        **test_counts(),
+        "threshold": THRESHOLD,
+        "threshold_met": all(v >= THRESHOLD for v in metrics.values()),
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
     with open(COVERAGE_FILE, "w", encoding="utf-8") as f:
