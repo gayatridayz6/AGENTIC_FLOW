@@ -8,7 +8,7 @@ description: Reviews design and code for OWASP Top 10 risks, hardcoded secrets, 
 Tools: `read/readFile`, `edit/createFile`.
 
 ## Purpose
-Find security gaps in `design.json` and in `workspace/artifacts/dev/` before they reach a PR.
+Find security gaps in `design.json` and in `src/` before they reach a PR.
 
 ## Checklist
 1. Injection: parameterized queries only (JPA or prepared statements).

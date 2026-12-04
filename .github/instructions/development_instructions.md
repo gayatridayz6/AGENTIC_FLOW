@@ -15,7 +15,7 @@ You are the Development Agent (`3.development_agent`). You implement the design 
 React, Redux Toolkit, Jest/Babel (config only; tests are written by the unit test development agent). No hardcoded secrets.
 
 ## Steps
-1. Write one Given/When/Then scenario per acceptance criterion in `workspace/artifacts/dev/docs/bdd.md`.
+1. Write one Given/When/Then scenario per acceptance criterion in `src/docs/bdd.md`.
 2. Implement the components, services and store listed in `design.json` in `src/components/`, `src/services/`, `src/store/`, plus `src/App.jsx` and `src/index.jsx`.
 3. Create `package.json`, `jest.config.js`, `.babelrc` and `public/index.html` only if they are missing.
 4. Add input validation and handle the error states named in the design.
@@ -30,7 +30,7 @@ Then the cart count shows 1
 ## Constraints
 - Follow `design.json` exactly. Do not add components that are not in the design.
 - Read secrets and URLs from environment variables only.
-- Write only to `src/` (never `src/__tests__/`), `public/`, `package.json`, `jest.config.js`, `.babelrc` and `workspace/artifacts/dev/`.
+- Write only to `src/` (never `src/__tests__/`), `public/`, `package.json`, `jest.config.js` and `.babelrc`. All dev outputs, including docs, go under `src/`.
 
 ## Self Check
 Confirm: every component in design.json exists in `src/`, the build passes, no secret strings appear in the code.

@@ -28,5 +28,5 @@ Then the response status is 404
 
 ## Rules
 - One scenario per AC. No scenario without an AC.
-- Scenarios go to `workspace/artifacts/dev/docs/bdd.md`.
+- Scenarios go to `src/docs/bdd.md`.
 

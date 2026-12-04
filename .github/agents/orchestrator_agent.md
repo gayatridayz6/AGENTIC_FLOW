@@ -149,7 +149,7 @@ You do not write production code, tests, or designs yourself. Your job is **coor
 5. **IMPORTANT:** Artifacts are copied to `src/` — this becomes the LIVE source code, not just archive in `workspace/artifacts/dev/`.
 
 ### Phase 4 — Testing (skip if 1.5 found existing code)
-1. Invoke `agent/runSubagent("4.test_agent", "spec_path=workspace/artifacts/requirement/spec.json, dev_path=workspace/artifacts/dev/")`.
+1. Invoke `agent/runSubagent("4.test_agent", "spec_path=workspace/artifacts/requirement/spec.json, dev_path=src/")`.
 2. Isolation check against `test`. Update state, summary, audit log.
 
 ### Phase 5 — Self-Healing & Test Execution (always runs; entry point for the incremental fast-path)
